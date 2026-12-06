@@ -24,25 +24,23 @@ applyTheme(readTheme());
 // unlucky one. Firing here puts the cold start alongside all of it instead of
 // after it.
 //
-// No token, and none needed. Easy Auth on the function app enforces sign-in —
-// `require_authentication = true` with `Return401` in
-// `terraform/consumption.tf` — so this is answered by the platform with an
-// empty 401 and never reaches a function: no invocation, no Cosmos read, no
-// RU. It still warms the app, because on Flex Consumption that auth module
-// runs on the app's own instance, so answering even a refusal means scaling
-// one up from zero. Measured with the gate on, in September 2026: about 1.7 s
-// for the first ping after an idle spell, about 0.1 s for the ones behind it. The response
-// is never read; the instance starting is the whole point.
+// No token, and none needed. `/health` is the one route on the function app
+// that Easy Auth lets through without one (`excluded_paths` in
+// `terraform/consumption.tf`, `Health.cs` in NygDevAzure): it answers 204,
+// reads nothing and knows nothing about the caller, so there is no Cosmos read
+// and no RU behind it. Answering it means an instance has to be up, which on
+// Flex Consumption means scaling one from zero — and the worker starting with
+// it is what warms the Cosmos client before the first real call (`GymWarmup`).
+// The response is never read; the instance starting is the whole point.
 //
-// If that ever stops being true — Easy Auth answering from somewhere in front
-// of the instance — this would warm nothing, silently, since a ping whose
-// answer is discarded cannot tell the difference. Delete these lines then; the
-// cache below is what carries the app-open case.
-//
-// `warm=1` is ignored by the route and is there for anyone reading the
-// platform's HTTP logs, where every app open now leaves a 401: the query
-// string is what tells those apart from a real expired-token failure.
-void fetch(`${API_BASE}/gym/mesocycles/current?warm=1`, { credentials: 'omit' })
+// This used to ping `/gym/mesocycles/current` with no token, which Easy Auth
+// refused with a 401. That woke the instance just as well — about 1.7 s for
+// the first ping after an idle spell, measured in September 2026, and 0.1 s
+// for the ones behind it — but it left a failed request in Application
+// Insights for every app open, which is what the route was added to stop.
+// If the exemption is ever lost, this is answered 401 again and still wakes
+// the app; only the clean Failures blade goes with it.
+void fetch(`${API_BASE}/health`, { credentials: 'omit' })
     .catch(() => {
         // Offline, blocked, or refused. The app is about to find that out
         // properly through a call whose answer it actually reads.
