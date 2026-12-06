@@ -72,13 +72,53 @@ export class ApiError extends Error {
     }
 }
 
-/** Reaching the network failed — offline, DNS, a blocked CORS preflight. */
+/**
+ * Reaching the network failed — offline, DNS, a blocked CORS preflight — or the
+ * API never answered; see {@link REQUEST_TIMEOUT_MS}.
+ */
 export class NetworkError extends Error {
-    constructor(cause: unknown) {
-        super('The network request did not complete. Check the connection and try again.');
+    constructor(
+        cause: unknown,
+        message = 'The network request did not complete. Check the connection and try again.',
+    ) {
+        super(message);
         this.name = 'NetworkError';
         this.cause = cause;
     }
+}
+
+/**
+ * How long a request may go unanswered before it is given up on, and treated
+ * as the network failing.
+ *
+ * `fetch` has no deadline of its own, and on a phone a connection that stalls
+ * — the signal dropping mid-request by the squat rack, a gym's captive portal
+ * swallowing it — can leave a request pending for minutes rather than failing.
+ * That is worse than failing. The session's writes go out one at a time, so a
+ * request that never answers holds every set tapped after it: the header keeps
+ * showing the *previous* "Saved" time, because nothing has failed to say
+ * otherwise, the sets behind it queue where nobody can see them, and Submit
+ * waits on it indefinitely. Timed out, it is a `NetworkError` like any other,
+ * which `useSession` retries with backoff and the header counts as waiting —
+ * and a retry is safe for the reason every retry here is: the count the API
+ * guards each write with turns a repeat into `alreadyRecorded`.
+ *
+ * Thirty seconds because the API answers within ten or says why — it abandons
+ * anything that runs longer and answers 503 (`GymEndpoint` in NygDevAzure).
+ * The rest is room for a cold start on top of that and a slow connection
+ * underneath, so the only request this cuts off is one that is not coming back.
+ */
+const REQUEST_TIMEOUT_MS = 30_000;
+
+/** A failed exchange, said as what it was: no answer in time, or no connection. */
+function networkFailure(cause: unknown): NetworkError {
+    return cause instanceof DOMException && cause.name === 'TimeoutError'
+        ? new NetworkError(
+            cause,
+            `The API did not answer within ${REQUEST_TIMEOUT_MS / 1000} seconds. `
+            + 'Check the connection and try again.',
+        )
+        : new NetworkError(cause);
 }
 
 /**
@@ -130,10 +170,16 @@ export class GymApi {
                 // bearer token, and support_credentials is off in the function
                 // app's CORS block for the same reason.
                 credentials: 'omit',
+
+                // One deadline for the whole exchange, the body included: an
+                // answer whose headers arrived and whose body then stalls is
+                // the same stuck request. Started after the token, so a token
+                // renewal does not spend it.
+                signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
                 ...(body === undefined ? {} : { body: JSON.stringify(body) }),
             });
         } catch (cause) {
-            throw new NetworkError(cause);
+            throw networkFailure(cause);
         }
 
         // Every response this API gives is JSON, errors included. A body that
@@ -143,7 +189,16 @@ export class GymApi {
 
         try {
             payload = await response.json();
-        } catch {
+        } catch (cause) {
+            // A body that stopped arriving — the connection dropped, or the
+            // deadline passed — is the network failing rather than the platform
+            // answering, and the request it belonged to may well have landed.
+            // Said as an ApiError it would be final, and a set that reached the
+            // server would come back off the screen; said as this, it is
+            // retried, and the retry finds it `alreadyRecorded`. Only a body
+            // that arrived whole and is not JSON is a parse failure.
+            if (!(cause instanceof SyntaxError)) throw networkFailure(cause);
+
             throw new ApiError(
                 response.status,
                 response.status === 401 ? 'not_signed_in' : 'unreadable_response',
