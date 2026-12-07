@@ -1691,6 +1691,19 @@ button {
     background: var(--accent-hi);
 }
 
+/* The way to the exercise's page, under the log button and quieter than
+   anything near it: it is for between sets. */
+.logger__about {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--fg-45);
+    font: 500 13px/1.2 var(--sans);
+}
+
 .add-exercise {
     height: 56px;
     border: 1px dashed rgba(255, 255, 255, 0.18);
@@ -1969,6 +1982,19 @@ button {
     font: 500 14px/1.25 var(--sans);
 }
 
+/* A name that opens the exercise's page. Still reads as the name — a list of
+   underlined links would read as a list of links — with the hit area of a
+   button. */
+.line__name--link {
+    min-height: 44px;
+    margin: -12px 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+    text-align: left;
+}
+
 .line__detail {
     flex: none;
     font: 400 12px/1 var(--mono);
@@ -2231,6 +2257,240 @@ button {
     font: 600 11px/1 var(--mono);
     letter-spacing: 0.16em;
     color: var(--fg-35);
+}
+
+/* What an exercise would take that the gym chosen does not have — shown on a
+   search's "not at" rows and while the gym's filter is waived. Muted rather
+   than red: it is information about the gym, not an error. */
+.picker__item-missing {
+    font: 400 11px/1.3 var(--mono);
+    letter-spacing: 0.04em;
+    color: var(--fg-45);
+}
+
+/* The way back to what the gym's kit list hides, at the foot of the list. */
+.picker__hidden {
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--fg-50);
+    font: 400 13px/1.4 var(--sans);
+    text-align: left;
+}
+
+/* ------------------------------------------------------- exercise page --- */
+
+/* Back to the exercise this page was opened from, above the eyebrow. */
+.xs__back {
+    display: block;
+    margin: -6px 0 12px -4px;
+    padding: 8px 4px;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--accent-ink);
+    font: 500 14px/1.2 var(--sans);
+    text-align: left;
+}
+
+.xs__family,
+.xs__text {
+    margin: 8px 0 0;
+    font: 400 14px/1.5 var(--sans);
+    color: var(--fg-70);
+}
+
+.xs__link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--accent-ink);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Whether the gym this phone is at can do it. */
+.xs__where {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--fill);
+    font: 500 13px/1.4 var(--sans);
+    color: var(--fg-70);
+}
+
+.xs__where--no {
+    background: rgba(255, 139, 130, 0.08);
+    color: #ff8b82;
+}
+
+/* Last time and best, side by side. Not the day sheet's tiles: a set written
+   out for its exercise — "20 kg each × 10/side" — is longer than a tile's
+   22px number can hold. */
+.xs__stats {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.xs__stat {
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.xs__stat .tile__key {
+    margin-bottom: 4px;
+    line-height: 1.3;
+}
+
+.xs__stat-value {
+    font: 600 14px/1.25 var(--mono);
+    letter-spacing: -0.02em;
+}
+
+.xs__stat-none {
+    font: 400 12px/1.3 var(--sans);
+    color: var(--fg-45);
+}
+
+.xs__label {
+    display: block;
+    margin-top: 22px;
+    font: 600 11px/1.3 var(--mono);
+    letter-spacing: 0.16em;
+    color: var(--fg-35);
+}
+
+.xs__kit {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.xs__kit-item {
+    padding: 7px 11px;
+    border-radius: 99px;
+    border: 1px solid var(--line-strong);
+    font: 500 13px/1 var(--sans);
+    color: var(--fg-70);
+}
+
+.xs__kit-item--missing {
+    border-color: rgba(255, 139, 130, 0.45);
+    color: #ff8b82;
+}
+
+.xs__cues {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    font: 400 14px/1.5 var(--sans);
+    color: var(--fg-70);
+}
+
+.xs__cues li + li {
+    margin-top: 6px;
+}
+
+.xs__alts {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+/* An alternative: its name opens its page, and the buttons beside it make it
+   one of this exercise's swaps — or move or remove one that is. */
+.xs__alt {
+    display: flex;
+    align-items: center;
+    background: var(--card);
+}
+
+.xs__alt-name {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+    text-align: left;
+}
+
+.xs__alt-title {
+    font: 500 14px/1.25 var(--sans);
+}
+
+.xs__alt-sub {
+    font: 400 11px/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-40);
+}
+
+.xs__alt-act {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--fg-50);
+    font: 500 20px/1 var(--sans);
+}
+
+.xs__alt-act--on {
+    color: var(--accent-ink);
+}
+
+/* ------------------------------------------------------------- gyms ------ */
+
+.gymkit__head {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.gymkit__quick {
+    display: flex;
+    gap: 4px;
+}
+
+.gymkit__all {
+    min-width: 44px;
+    height: 36px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--fg-60);
+    font: 500 13px/1 var(--sans);
+}
+
+/* The kit wraps rather than scrolling sideways as the picker's chips do: it
+   is ticked off item by item, and a row half of which is off-screen is a list
+   somebody saves with half of it unread. */
+.gymkit__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 7px;
+    margin-top: 10px;
+    padding-top: 5px;
 }
 
 /* ----------------------------------------------------------- templates --- */

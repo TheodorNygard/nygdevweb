@@ -187,12 +187,43 @@ export interface ExercisePicks {
 }
 
 /**
+ * A place this user trains, and the kit it has — every item spelled as the
+ * library's `kit` spells it, or as a custom exercise's `needs` does. An
+ * exercise can be done there when the gym has everything it needs; see
+ * `canDoAt` in `lib/library`.
+ */
+export interface SavedGym {
+    name: string;
+    has: string[];
+}
+
+/**
+ * The user's own stand-ins for one exercise, best first. Listed in the swap
+ * sheet above the library's hand-picked `alternatives` and everything worked
+ * out from muscles and movement, because it is the one list that knows which
+ * machines this person likes.
+ */
+export interface SwapPreference {
+    exerciseName: string;
+    to: string[];
+}
+
+/**
+ * Where the user trains and what they swap to: the other two lists on the
+ * preferences document, riding along on the same two block reads as the picks.
+ */
+export interface ExerciseSetup {
+    gyms: SavedGym[];
+    swaps: SwapPreference[];
+}
+
+/**
  * `GET /gym/mesocycles/current`. A null mesocycle is a first run, not a fault.
  *
- * The picks are optional here because a copy of this held in storage from
- * before they existed has neither, and absent means empty.
+ * The picks and the setup are optional here because a copy of this held in
+ * storage from before they existed has none of them, and absent means empty.
  */
-export interface CurrentBlock extends Partial<ExercisePicks> {
+export interface CurrentBlock extends Partial<ExercisePicks>, Partial<ExerciseSetup> {
     mesocycle: Mesocycle | null;
     sessions: SessionSummary[];
 }
@@ -215,10 +246,10 @@ export interface LifterProfile {
 }
 
 /**
- * `GET /gym/mesocycles`: every block, the same picks `/current` carries, and
- * the lifter's profile — `{}` until one is saved.
+ * `GET /gym/mesocycles`: every block, the same picks and setup `/current`
+ * carries, and the lifter's profile — `{}` until one is saved.
  */
-export interface BlockList extends ExercisePicks {
+export interface BlockList extends ExercisePicks, ExerciseSetup {
     mesocycles: MesocycleSummary[];
     profile: LifterProfile;
 }
@@ -311,8 +342,14 @@ export interface EntryMoveResult {
  * for free, and what it counts toward is read off `group` and `variationOf`
  * rather than written anywhere.
  *
- * All three descriptive fields are optional: a library cached from before they
- * existed still works, and simply has nothing to suggest a swap from.
+ * Every descriptive field is optional: a library cached from before it existed
+ * still works, and simply has less to say — nothing to suggest a swap from, no
+ * kit to filter by, no cues to show.
+ *
+ * `equipment` is the coarse category the filter chips are made of, one per
+ * exercise. What an exercise physically needs is `needs`, which is finer and
+ * can name several things: a bench press is a `Bar` exercise that needs a
+ * barbell, a bench and a rack.
  */
 export interface LibraryExercise {
     name: string;
@@ -333,12 +370,54 @@ export interface LibraryExercise {
      * Arms: this is what tells a curl's alternatives from a pushdown's.
      */
     muscles?: string[];
+
+    /**
+     * Everything it needs, spelled as the library's `kit` spells it. Empty is
+     * "needs nothing" — a push-up — and absent is "nobody said", which a gym
+     * filter treats as doable anywhere rather than hiding it.
+     */
+    needs?: string[];
+
+    /** How the weight on a set is counted. Absent is derived; see `loadOf`. */
+    load?: Load;
+
+    /** One side at a time: the reps on a set are each side's. */
+    perSide?: boolean;
+
+    /** Hand-picked stand-ins, best first. Names, as every reference is. */
+    alternatives?: string[];
+
+    /** Two to four short reminders of how to do it well, in the order done. */
+    cues?: string[];
+}
+
+/**
+ * What the number on a set is.
+ *
+ * - `total` — everything moved: a barbell with its plates, a machine's stack, a
+ *   single dumbbell or kettlebell held in both hands.
+ * - `per-hand` — one of two dumbbells, so the load moved is twice it.
+ * - `added` — on top of bodyweight: a dip belt, a vest, a plate held. Zero is
+ *   bodyweight alone, which is a set and not an empty one.
+ * - `assisted` — taken off bodyweight by the machine, so a smaller number is
+ *   the harder set.
+ */
+export type Load = 'total' | 'per-hand' | 'added' | 'assisted';
+
+/** One heading of the library's kit list, and the items under it. */
+export interface KitGroup {
+    kind: string;
+    items: string[];
 }
 
 /** The library published on the CDN, not by the API. */
 export interface ExerciseLibrary {
     version: string;
     equipment: string[];
+
+    /** The vocabulary `needs` and a gym's `has` are spelled in, grouped for a picker. */
+    kit?: KitGroup[];
+
     exercises: LibraryExercise[];
 }
 
@@ -351,6 +430,9 @@ export interface ExerciseLibrary {
  * every session that already used it, and deleting the description leaves
  * them all as they were. The name cannot change for the same reason — the id
  * is derived from it.
+ *
+ * Every field the library describes an exercise with can be given here too,
+ * and means the same; `perSide` is only ever sent as true.
  */
 export interface CustomExercise {
     id: string;
@@ -359,6 +441,12 @@ export interface CustomExercise {
     group?: string;
     muscles?: string[];
     variationOf?: string;
+    pattern?: string;
+    needs?: string[];
+    load?: Load;
+    perSide?: boolean;
+    alternatives?: string[];
+    cues?: string[];
 }
 
 /** What is sent to describe one: all of it but the id, which the API derives from the name. */

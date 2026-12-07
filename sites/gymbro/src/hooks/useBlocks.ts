@@ -5,6 +5,8 @@ import {
     type LifterProfile,
     type MesocycleSummary,
     type Resource,
+    type SavedGym,
+    type SwapPreference,
 } from '../lib/gym';
 
 export interface BlocksState extends Omit<Resource<BlockList>, 'data'> {
@@ -16,9 +18,13 @@ export interface BlocksState extends Omit<Resource<BlockList>, 'data'> {
 
     /** The lifter's profile, which rides along too — `{}` until one is saved. */
     profile: LifterProfile;
+
+    /** The saved gyms and the user's own swaps, which ride along as well. */
+    gyms: SavedGym[];
+    swaps: SwapPreference[];
 }
 
-const EMPTY: BlockList = { mesocycles: [], favorites: [], recent: [], profile: {} };
+const EMPTY: BlockList = { mesocycles: [], favorites: [], recent: [], profile: {}, gyms: [], swaps: [] };
 const load = (api: GymApi) => api.mesocycles();
 
 /**
@@ -34,7 +40,8 @@ const load = (api: GymApi) => api.mesocycles();
  * would open. Reading both would be the current block twice.
  *
  * The favourites and recently used exercises come back on the same answer,
- * which is how the picker gets them without a call of its own.
+ * which is how the picker gets them without a call of its own — and so do the
+ * saved gyms and the user's own swaps, for the Library's exercise pages.
  */
 export function useBlocks(api: GymApi | null): BlocksState {
     const { data, ...rest } = useResource(api, load, EMPTY);
@@ -44,6 +51,8 @@ export function useBlocks(api: GymApi | null): BlocksState {
         favorites: data.favorites,
         recent: data.recent,
         profile: data.profile,
+        gyms: data.gyms,
+        swaps: data.swaps,
         ...rest,
     };
 }

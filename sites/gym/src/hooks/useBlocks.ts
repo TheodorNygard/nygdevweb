@@ -7,7 +7,7 @@ export interface BlocksState extends Omit<Resource<BlockList>, 'data'> {
     blocks: MesocycleSummary[];
 }
 
-const EMPTY: BlockList = { mesocycles: [], favorites: [], recent: [], profile: {} };
+const EMPTY: BlockList = { mesocycles: [], favorites: [], recent: [], profile: {}, gyms: [], swaps: [] };
 const load = (api: GymApi) => api.mesocycles();
 
 /**
@@ -20,7 +20,7 @@ const load = (api: GymApi) => api.mesocycles();
 export function useBlocks(api: GymApi | null): BlocksState {
     const { data, ...rest } = useResource(api, load, EMPTY);
 
-    // The picks on this answer are the planner's; the logger reads its own
-    // off `/current`, which it is already holding.
+    // The picks, gyms and swaps on this answer are the planner's; the logger
+    // reads its own off `/current`, which it is already holding.
     return { blocks: data.mesocycles, ...rest };
 }

@@ -1,6 +1,8 @@
 // The prototype's formatting rules, kept as functions so every screen renders a
 // number the same way. Transcribed from `GymLog Graphite v2.dc.html`.
 
+import type { Load } from './types';
+
 /** Integers plain, halves to one decimal: 100, not 100.0; 7.5, not 7.50. */
 export function num(value: number): string {
     return Number.isInteger(value) ? String(value) : value.toFixed(1);
@@ -127,4 +129,62 @@ export function sessionOrdinal(sessionId: string): number {
     const match = /_(\d+)$/.exec(sessionId);
 
     return match?.[1] ? Number(match[1]) : 1;
+}
+
+/**
+ * What the weight stepper is labelled for each way a weight is counted — see
+ * `Load`. The number typed is the same kilogram figure whichever it is; the
+ * label is what says which figure, at the moment it is typed.
+ */
+export function weightLabel(load: Load): string {
+    switch (load) {
+        case 'per-hand':
+            return 'KG PER HAND';
+        case 'added':
+            return 'ADDED KG';
+        case 'assisted':
+            return 'ASSIST KG';
+        default:
+            return 'WEIGHT KG';
+    }
+}
+
+/**
+ * A logged weight as it reads for its exercise: `60 kg`, `20 kg each`,
+ * `BW +10 kg`, `30 kg assist`. Bodyweight with nothing added is `BW` rather
+ * than `0 kg`, which reads as a set with nothing lifted.
+ */
+export function weightText(weightKg: number, load: Load): string {
+    switch (load) {
+        case 'per-hand':
+            return `${num(weightKg)} kg each`;
+        case 'added':
+            return weightKg === 0 ? 'BW' : `BW +${num(weightKg)} kg`;
+        case 'assisted':
+            return `${num(weightKg)} kg assist`;
+        default:
+            return `${num(weightKg)} kg`;
+    }
+}
+
+/** A rep count, marked when it is each side's: `8`, or `8/side`. */
+export function repsText(reps: number, perSide: boolean): string {
+    return perSide ? `${num(reps)}/side` : num(reps);
+}
+
+/** A whole set as it reads for its exercise: `60 kg × 8`, `20 kg each × 10/side`. */
+export function setText(set: { weightKg: number; reps: number }, load: Load, perSide: boolean): string {
+    return `${weightText(set.weightKg, load)} × ${repsText(set.reps, perSide)}`;
+}
+
+/** What each way of counting a weight is called in a sentence, for an exercise's page. */
+export function loadSentence(load: Load, perSide: boolean): string {
+    const weight = {
+        total: 'Log the whole weight: bar and plates, the stack, or the one dumbbell held.',
+        'per-hand': 'Log one hand’s weight — the dumbbell or handle in each, not both together.',
+        added: 'Log what is added to your bodyweight, 0 for bodyweight alone.',
+        assisted: 'Log the help the machine gives, so a smaller number is the harder set.',
+    }[load];
+
+    return perSide ? `${weight} Reps are each side’s.` : weight;
 }

@@ -15,11 +15,13 @@ import type {
     PlannedExercise,
     RemoveEntryResult,
     RemoveSetResult,
+    SavedGym,
     SessionDetail,
     SessionSummary,
     SetResult,
     StartedWorkout,
     SwapEntryResult,
+    SwapPreference,
     Workout,
 } from './types';
 
@@ -196,7 +198,40 @@ export class GymApi {
 
             // Likewise from one deployed before the profile.
             profile: body.profile ?? {},
+
+            // And before the saved gyms and the user's own swaps.
+            gyms: body.gyms ?? [],
+            swaps: body.swaps ?? [],
         };
+    }
+
+    /**
+     * Replaces the saved gyms with these, whole — the favourites' rule, and
+     * for the same reason: the request is its own retry. The answer is the
+     * list as stored.
+     */
+    async setGyms(gyms: SavedGym[]): Promise<SavedGym[]> {
+        const body = await this.send<{ gyms: SavedGym[] }>({
+            method: 'PUT',
+            path: '/gym/gyms',
+            body: { gyms },
+        });
+
+        return body.gyms;
+    }
+
+    /**
+     * Replaces the user's own swaps with these, whole. An exercise with no
+     * swaps left is simply not in the list.
+     */
+    async setSwaps(swaps: SwapPreference[]): Promise<SwapPreference[]> {
+        const body = await this.send<{ swaps: SwapPreference[] }>({
+            method: 'PUT',
+            path: '/gym/swaps',
+            body: { swaps },
+        });
+
+        return body.swaps;
     }
 
     /**

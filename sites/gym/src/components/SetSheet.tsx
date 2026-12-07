@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { Sheet } from './Sheet';
 import { Stepper } from './Stepper';
-import { num, rpeNote } from '../lib/format';
+import { num, rpeNote, setText, weightLabel } from '../lib/format';
 import {
     MAX_REPS,
     MAX_WEIGHT_KG,
@@ -12,7 +12,7 @@ import {
     WEIGHT_STEP,
     clamp,
 } from '../lib/steps';
-import type { WorkSet } from '../lib/types';
+import type { Load, WorkSet } from '../lib/types';
 
 /** Where the slider sits for a set that was logged without a rating. */
 const UNRATED_SLIDER = 7;
@@ -23,6 +23,10 @@ interface SetSheetProps {
     /** `Set 2`, or `Warm-up` — what the row being edited is called on screen. */
     setLabel: string;
     set: WorkSet;
+
+    /** What the weight on it means, and whether its reps are each side's. */
+    load: Load;
+    perSide: boolean;
     onSave: (set: WorkSet) => void;
     onClose: () => void;
 }
@@ -45,7 +49,7 @@ interface SetSheetProps {
  * A set logged without a rating opens unrated, and stays unrated unless the
  * slider is moved: an edit to the weight should not invent an RPE nobody gave.
  */
-export function SetSheet({ exerciseName, setLabel, set, onSave, onClose }: SetSheetProps) {
+export function SetSheet({ exerciseName, setLabel, set, load, perSide, onSave, onClose }: SetSheetProps) {
     const [weightKg, setWeightKg] = useState(set.weightKg);
     const [reps, setReps] = useState(set.reps);
     const [rpe, setRpe] = useState<number | null>(set.rpe);
@@ -57,13 +61,13 @@ export function SetSheet({ exerciseName, setLabel, set, onSave, onClose }: SetSh
             <div className="sheet__eyebrow">EDIT {setLabel.toUpperCase()}</div>
             <div className="sheet__title">{exerciseName}</div>
             <p className="day__sub" style={{ marginTop: 8 }}>
-                Logged as {num(set.weightKg)} kg × {num(set.reps)}
+                Logged as {setText(set, load, perSide)}
                 {set.rpe === null ? ', no RPE' : ` at RPE ${num(set.rpe)}`}.
             </p>
 
             <div className="stepper-row stack-18">
                 <Stepper
-                    label="WEIGHT KG"
+                    label={weightLabel(load)}
                     value={num(weightKg)}
                     onDecrease={() => setWeightKg(Math.max(0, weightKg - WEIGHT_STEP))}
                     onIncrease={() => setWeightKg(Math.min(MAX_WEIGHT_KG, weightKg + WEIGHT_STEP))}
@@ -72,7 +76,7 @@ export function SetSheet({ exerciseName, setLabel, set, onSave, onClose }: SetSh
                     onValue={(value) => setWeightKg(clamp(value, 0, MAX_WEIGHT_KG))}
                 />
                 <Stepper
-                    label="REPS"
+                    label={perSide ? 'REPS PER SIDE' : 'REPS'}
                     value={num(reps)}
                     onDecrease={() => setReps(Math.max(1, reps - REP_STEP))}
                     onIncrease={() => setReps(Math.min(MAX_REPS, reps + REP_STEP))}

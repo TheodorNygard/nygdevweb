@@ -32,6 +32,10 @@
         "erasableSyntaxOnly": true,
         "verbatimModuleSyntax": true,
         "isolatedModules": true,
+
+        // The logger's bundled copy of the exercise library is a JSON
+        // import, and this site compiles that module through `@gym`.
+        "resolveJsonModule": true,
         "skipLibCheck": true
     },
     "include": ["src"]

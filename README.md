@@ -390,15 +390,20 @@ still valid. `gym/README.md` in NygDevAzure has the full argument and the
 library's rules.
 
 **The ⇄ on an exercise swaps it.** The picker opens on suggestions rather than
-the alphabet: the exercise's variations, then other exercises doing the same
-job (`pattern`), then **whatever trains the same muscles** — ranked by overlap
+the alphabet: **your own swaps** for the exercise first (see *Your own swaps*
+below), then the library's **hand-picked alternatives** — a bench press's are
+the dumbbell press, the machine press, the Smith machine and the push-up, best
+first — then the exercise's variations, other exercises doing the same job
+(`pattern`), then **whatever trains the same muscles** — ranked by overlap
 and labelled with the muscles they share, so a curl's are *Chin-up · Biceps*
 and *Close-Grip Lat Pulldown · Biceps*, and a pushdown's start with the
 close-grip bench. That tier reads each exercise's `muscles` rather than its
 `group`: the planning groups are too coarse to call anything similar, and Arms
 holding biceps and triceps both made a pushdown a curl's "same muscle group".
-The equipment chips filter every tier, which answers "what can I do with the
-dumbbells that are free". What the swap writes depends on what was lifted:
+Each exercise appears once, in the first tier that has it. The equipment chips
+filter every tier, which answers "what can I do with the dumbbells that are
+free", and with a gym chosen the tiers hold only what that gym can do (see
+*What each gym has*). What the swap writes depends on what was lifted:
 
 - **Nothing logged** — the exercise is replaced where it stands, and the
   substitute inherits its planned set count.
@@ -426,6 +431,89 @@ across a swap are `targetsFor` in `src/lib/block.ts`; the swap itself is
 `swapped()` beside it, the same rule the API applies in `GymSession.WithSwap`.
 The same ⇄ is on each exercise in the Plan tab's day sheet, where it simply
 renames the slot — the day's plan in every week — and keeps its set count.
+
+### What each gym has
+
+The equipment chip says what kind of exercise something is; it cannot say
+whether the gym you are standing in can do it. So every exercise in the library
+also lists what it **needs**, from a finer list of kit — `Barbell`, `Rack`,
+`Bench`, `Cable Station`, `Leg Press` and nearly thirty more, grouped under the
+library's `kit` headings — and *everything* it needs: a bench press is
+`Barbell`, `Bench` and `Rack`, because a gym with a bench and no rack cannot
+do it.
+
+**Plan → Gyms** keeps the places you train and what each has. A new gym starts
+with everything ticked, since unticking what a commercial gym lacks is shorter
+than ticking what it has, and a gym saved in a hurry should hide nothing rather
+than nearly everything. The gyms are the account's — `PUT /gym/gyms`, the whole
+list, riding along on the block read like the favourites — but **which gym you
+are at belongs to the device**, kept in `localStorage`, because the phone at the
+gym and the planner at home are in two places at once.
+
+With gyms saved, the picker grows a second row of chips — *Anywhere* and each
+gym — and the gym chosen leaves out what it cannot do in every list of the
+picker and the swap sheet. Left out is not gone: a search still finds the rest,
+under *NOT AT* the gym with what each one needs, and one tap at the bottom of
+the list shows them all, because a gym's list is only as right as it was when
+it was ticked off. An exercise whose needs nobody has said — a typed name, or
+one of your own described without them — is never left out: a filter that
+cannot rule something out has to leave it in. Kit is matched by spelling,
+ignoring case, as the API compares it; `missingAt` and `canDoAt` in
+`src/lib/library.ts` are the rule.
+
+### Your own swaps
+
+The library's alternatives are a good guess for everybody; the one you
+actually reach for when the rack is taken is yours. An exercise's page (below)
+has a **+** on every alternative, which makes it one of **your swaps** for that
+exercise — up to five, best first — and the swap sheet lists them above
+everything it works out for itself, the gym filter included. On the page they
+can be moved up or taken off again; the planner's copy of the page also takes
+any exercise typed in. They are stored on the account (`PUT /gym/swaps`, the
+whole list, riding along on the block read), and written the way the stars
+are: on the tap, one list at a time with the newest last, back to what the
+server last confirmed if a write fails — `useWholeList`, which both hooks share.
+
+### An exercise's page
+
+Every exercise has a page, a tap away wherever the work happens: the names in a
+day sheet, *How to, last time, best and swaps ›* under the log button on the
+session screen, and every name in the planner's Library table. It says what
+the exercise is a variation of, what it trains, what it needs — with what the
+chosen gym lacks marked, and a line saying whether the gym can do it at all —
+how its weight is logged, a few **how-to cues**, and then **last time** and the
+**best** set, before your swaps and the alternatives. Each alternative opens its
+own page, with a way back, so "what is a landmine press, and have I done it" is
+answered without leaving the workout.
+
+Last time and best come from the date-range read the logger already makes for
+"last time" on a freestanding workout — the last 90 days of every session,
+block or not, with the sets on — so the page costs no call of its own: opening
+one asks for that read if nothing has yet, and it is held from then on. Best is the heaviest working set, more reps breaking a tie; on an
+assisted exercise it is the one with the least help. The workout open on the
+session screen is left out of both, since it is this time rather than last.
+`recordOf` in `src/lib/records.ts` is the rule, and gymbro's export uses the
+same comparison.
+
+### How a weight is logged
+
+A set is `weightKg` and `reps`, and always has been — but what the number
+means depends on the exercise, and the library now says so (`load`):
+
+| `load` | The weight is | Default for |
+|---|---|---|
+| `total` | everything moved: bar and plates, the stack, the one dumbbell held | everything else |
+| `per-hand` | one of two dumbbells or handles | `Dumbbell` |
+| `added` | on top of bodyweight — 0 is bodyweight alone | `Bodyweight` |
+| `assisted` | the help a counterweight gives, so less is harder | — |
+
+It is written on an exercise only where its category gets it wrong — a goblet
+squat holds one dumbbell, an assisted pull-up is on a machine — and `loadOf` in
+`src/lib/library.ts` reads it. `perSide: true` marks reps counted per side, as
+on a split squat. The logger labels its weight stepper by it (*KG PER HAND*,
+*ADDED KG*, *ASSIST KG*), and a set reads as what it was: *20 kg each ×
+10/side*, *BW +10 kg × 8*, *30 kg assist × 6*. Nothing on the wire changed, so
+every session already logged reads the same, only labelled.
 
 ### Correcting a set after the fact
 
@@ -580,10 +668,13 @@ The fetch sends **no** `Authorization` header, deliberately: adding one would
 turn a simple cross-origin GET into a preflight the blob endpoint has no CORS
 rule for. If it fails anyway — offline, or a missing CORS rule, which fail
 identically as a bare `TypeError` — `src/lib/library.ts` answers with a bundled
-copy of the same file, because a picker with nothing in it would block logging
-entirely, and a swap sheet with nothing to suggest would fail at exactly the
-moment the signal is worst. Editing `gym/exercises.json` means editing that copy
-too. Custom names are typed inline and post with the entry, so
+copy of the same file, `src/lib/exercises.json`, because a picker with nothing
+in it would block logging entirely, and a swap sheet with nothing to suggest
+would fail at exactly the moment the signal is worst. It is the whole file, byte
+for byte, rather than a hand-kept subset: what an exercise needs, how its
+weight is logged and how to do it are as useful offline as its name, and the
+subset was the part that drifted. Editing `gym/exercises.json` means copying it
+over this one too. Custom names are typed inline and post with the entry, so
 nothing about a session depends on the library being reachable.
 
 Exercises of your own that have been *described* in gymbro — see "Your own
@@ -1054,9 +1145,11 @@ they are this app's and nobody could guess them — that RPE 5 and 5.5 are
 warm-ups and count toward nothing, that a plan prescribes sets and never a
 weight, that intensity is a reps-in-reserve target tightening week by week, that
 the last week is a deload at half the sets rounded up, that a barbell weight
-includes the 20 kg bar and a dumbbell weight is per hand. A model told none of
-that reads a warm-up as a bad set, the rest week as a collapse and a dumbbell
-press as half the lift. Every target in it comes from the same functions the
+includes the 20 kg bar, and what each exercise's weight means — per hand,
+added to bodyweight or assistance, from the library's `load`, written beside
+the exercise wherever it is not the whole weight moved. A model told none of
+that reads a warm-up as a bad set, the rest week as a collapse, a dumbbell
+press as half the lift and an assisted pull-up getting easier as progress. Every target in it comes from the same functions the
 phone used — `repsInTank`, `rpeForTank`, `targetsFor`, `setsForWeek`,
 `isWarmUpRpe` — so the export cannot state a target the phone did not show.
 
@@ -1071,9 +1164,11 @@ Three things in it are shaped by how a reader would otherwise misread a block:
   session is labelled `Wk2 D1` as well as dated, because two sessions can
   share a date and a date alone cannot tell them apart.
 - **Volume agrees with the stated convention.** The export sums weight × reps
-  itself and counts a dumbbell set for both hands, since it says dumbbells are
-  per hand. The API's `volumeKg` counts the weight as logged, and the document
-  says so, so the two numbers can be reconciled rather than puzzled over.
+  itself, counts a per-hand set for both hands, and leaves assisted sets out —
+  their number is help, not load. The API's `volumeKg` counts the weight as
+  logged, and the document says so, so the two numbers can be reconciled
+  rather than puzzled over. A top set on an assisted exercise is the one with
+  the least help, and the progress table's change reads accordingly.
 - **Planned sits beside logged.** The sets-per-group table reads
   `logged / planned` per week, with the deload's halving applied to the planned
   side, and the note under it says what a full training week prescribes and
@@ -1160,6 +1255,16 @@ are chips rather than text, because the tally and the swap sheet match them by
 spelling; equipment and the family are typed with suggestions, since a
 kettlebell is a reasonable thing to own that the library has never listed.
 
+The rest of the library's terms are there too, all optional: the movement
+**pattern**, what it **needs** — ticked from the library's kit so a gym's ticks
+match it, with room for kit the list has never heard of, which then turns up in
+every gym's list under *Your own* — how its **weight is logged** and whether
+reps are **per side**, up to six **alternatives**, best first, and up to six
+**how-to cues**, one a line. Saving an edit sends every field, because the API
+replaces a description whole: a field the form left out would be a field the
+edit cleared. An exercise that needs no kit at all is left with nothing ticked;
+the API keeps an empty list as no list, and either way it shows at every gym.
+
 **A record describes a name; nothing points at it.** Plans and sessions store
 exercises by name and still do. So describing a name that is already in fifty
 sessions describes all fifty, and deleting the description leaves every one of
@@ -1178,6 +1283,23 @@ The groups are the eight the tally counts, Core among them, so abs work is
 planned and counted like anything else. An exercise for something none of them
 covers can still be described, with its equipment and family, but it counts
 toward no group.
+
+### Gyms and exercise pages in the Library
+
+The Library view is also where the gyms are kept on a big screen. A row of
+chips over the table — *Anywhere* and each gym — filters it to what the gym can
+do, as the phone's picker does, with a line saying how many it left out and a
+way to show them; a search is never filtered, and marks what it finds that the
+gym cannot do instead. **Edit gyms** opens the same list the phone's Plan tab
+edits, one gym at a time. Which gym the table is filtered to is this browser's,
+as on the phone.
+
+Every name in the table opens the exercise's page: the phone's page, with the
+room a desk has for curating your swaps — reordering them, and adding any
+exercise by name rather than only the ones suggested. Last time and best here
+reach back a year, because they come from the read the *Outside a block* views
+already make — every workout of the last year, block or not, with the sets on —
+taken the first time a page opens and held from then on.
 
 ### Favourites and recently used
 

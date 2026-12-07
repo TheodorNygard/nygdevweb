@@ -60,6 +60,9 @@ interface DaySheetProps {
      * decides how many taps each is worth.
      */
     onDelete: (sessionId: string) => void;
+
+    /** Opens an exercise's page, from a name on the plan or on a logged session. */
+    onAbout: (exerciseName: string) => void;
     onClose: () => void;
 }
 
@@ -120,6 +123,7 @@ export function DaySheet({
     onResume,
     onEdit,
     onDelete,
+    onAbout,
     onClose,
 }: DaySheetProps) {
     // Two taps to delete, on two different buttons. There is no undo behind it,
@@ -209,7 +213,13 @@ export function DaySheet({
 
                         return (
                             <div className="line" key={`${entry.exerciseName}-${index}`}>
-                                <span className="line__name">{entry.exerciseName}</span>
+                                <button
+                                    type="button"
+                                    className="line__name line__name--link"
+                                    onClick={() => onAbout(entry.exerciseName)}
+                                >
+                                    {entry.exerciseName}
+                                </button>
                                 <span className="line__detail">{detailText}</span>
                             </div>
                         );
@@ -221,7 +231,13 @@ export function DaySheet({
                 <div className="lines">
                     {plan.map((planned, index) => (
                         <div className="line" key={`${planned.exerciseName}-${index}`}>
-                            <span className="line__name">{planned.exerciseName}</span>
+                            <button
+                                type="button"
+                                className="line__name line__name--link"
+                                onClick={() => onAbout(planned.exerciseName)}
+                            >
+                                {planned.exerciseName}
+                            </button>
                             <span className="line__detail">{setsAsked(planned)}</span>
                         </div>
                     ))}

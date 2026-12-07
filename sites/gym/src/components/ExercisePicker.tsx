@@ -2,7 +2,9 @@ import { useState } from 'react';
 
 import { Sheet } from './Sheet';
 import { useFavoritesContext } from '../hooks/useFavorites';
-import { alternativesFor, foldName, searchMatch } from '../lib/library';
+import { useGymsContext } from '../hooks/useGyms';
+import { useSwapsContext } from '../hooks/useSwaps';
+import { alternativesFor, canDoAt, foldName, missingAt, searchMatch } from '../lib/library';
 import type { ExerciseLibrary, LibraryExercise } from '../lib/types';
 
 /**
@@ -69,14 +71,22 @@ interface ExercisePickerProps {
  *
  * Swapping opens on **suggestions** rather than the alphabet, because the
  * person swapping is standing next to a machine somebody else is on: the
- * exercise's own variations first, then other exercises doing the same job,
- * then whatever else trains the same muscles, best match first and each with
- * the muscles it shares (see `alternativesFor`). The equipment chips filter
- * those too, which is the other half of the question — "what can I do with the
+ * user's own swaps for it first, then the library's hand-picked alternatives,
+ * the exercise's own variations, other exercises doing the same job, and
+ * whatever else trains the same muscles, best match first and each with the
+ * muscles it shares (see `alternativesFor`). The equipment chips filter those
+ * too, which is the other half of the question — "what can I do with the
  * dumbbells that are free". Swapping to a variation is therefore two taps from
  * the logging screen: the swap button, then the variation. Moving the sets
  * already logged along with it — they were done on the variation all along —
  * is one more, on the choice above the note.
+ *
+ * With gyms saved, a second row of chips says **where** this is: the gym
+ * chosen hides everything it does not have the kit for, in every list here,
+ * and is remembered on this phone for next time. Hidden is not gone — a search
+ * still finds the rest, under a heading that says what each needs, and one tap
+ * at the bottom of the list shows them all — because the gym's list of kit is
+ * only as right as it was when it was ticked off.
  *
  * Adding opens on **your own picks** for the same reason: the starred
  * exercises, then the ones the last few workouts lifted, before the alphabet.
@@ -87,18 +97,36 @@ interface ExercisePickerProps {
 export function ExercisePicker({ library, busy, swapping, onPick, onClose }: ExercisePickerProps) {
     const [query, setQuery] = useState('');
     const [equipment, setEquipment] = useState('All');
+
+    // Whether the chosen gym's filter is waived for this visit to the picker:
+    // its kit list said no, and the person standing there says otherwise.
+    const [everywhere, setEverywhere] = useState(false);
     const picks = useFavoritesContext();
+    const swaps = useSwapsContext();
+    const gyms = useGymsContext();
+    const gym = gyms?.current ?? null;
 
     const filters = ['All', ...(library?.equipment ?? [])];
     const needle = query.trim().toLowerCase();
-    const fitsFilter = (exercise: LibraryExercise) => (
+    const fitsEquipment = (exercise: LibraryExercise) => (
         equipment === 'All' || exercise.equipment === equipment
     );
+    const fitsGym = (exercise: LibraryExercise) => everywhere || canDoAt(exercise, gym);
+    const fitsFilter = (exercise: LibraryExercise) => fitsEquipment(exercise) && fitsGym(exercise);
+
+    // The user's own swaps for it, and — on a substitute — for what the plan
+    // asked for, since those are the things that stood in for the same job.
+    const pinned = swapping && swaps
+        ? [
+            ...swaps.swapsFor(swapping.exerciseName),
+            ...(swapping.swappedFrom === undefined ? [] : swaps.swapsFor(swapping.swappedFrom)),
+        ]
+        : [];
 
     // Suggestions only until a search is typed: a query is somebody who knows
     // what they want, and the tiers would push it down the list.
     const alternatives = swapping && !needle
-        ? alternativesFor(library, swapping.exerciseName, swapping.swappedFrom)
+        ? alternativesFor(library, swapping.exerciseName, swapping.swappedFrom, pinned)
         : null;
 
     const plain = (list: LibraryExercise[]) => list
@@ -107,6 +135,8 @@ export function ExercisePicker({ library, busy, swapping, onPick, onClose }: Exe
 
     const tiers: { label: string; items: Suggestion[] }[] = alternatives
         ? [
+            { label: 'YOUR SWAPS', items: plain(alternatives.yours) },
+            { label: 'SUGGESTED', items: plain(alternatives.suggested) },
             { label: 'VARIATIONS', items: plain(alternatives.variations) },
             { label: 'SAME MOVEMENT', items: plain(alternatives.samePattern) },
             {
@@ -145,18 +175,37 @@ export function ExercisePicker({ library, busy, swapping, onPick, onClose }: Exe
     const suggested = new Set(shownTiers.flatMap((tier) => tier.items.map((item) => item.exercise.name)));
 
     const candidates = (library?.exercises ?? []).filter((exercise) => (
-        fitsFilter(exercise)
+        fitsEquipment(exercise)
         && exercise.name !== swapping?.exerciseName
         && !suggested.has(exercise.name)
     ));
+    const here = candidates.filter(fitsGym);
 
     // Every word typed, in any order — see `searchMatch`. All but one of them
     // is a near miss, listed after the real matches and ahead of the button
     // that would file the typed name as something new.
-    const results = candidates.filter((exercise) => searchMatch(exercise.name, needle) === 'full');
+    const results = here.filter((exercise) => searchMatch(exercise.name, needle) === 'full');
     const close = needle
-        ? candidates.filter((exercise) => searchMatch(exercise.name, needle) === 'close')
+        ? here.filter((exercise) => searchMatch(exercise.name, needle) === 'close')
         : [];
+
+    // What a search finds that the gym chosen cannot do. Listed rather than
+    // hidden, under the near misses: somebody who typed the name knows what
+    // they want, and may know the gym better than its kit list does.
+    const elsewhere = needle && gym && !everywhere
+        ? candidates.filter((exercise) => !fitsGym(exercise) && searchMatch(exercise.name, needle) !== null)
+        : [];
+
+    // How much the gym is hiding from the lists, for the line that offers it
+    // back. Counted over the library rather than over what is listed, so the
+    // number does not change with which tier an exercise happened to land in.
+    const hidden = gym && !everywhere && !needle
+        ? (library?.exercises ?? []).filter((exercise) => (
+            fitsEquipment(exercise)
+            && exercise.name !== swapping?.exerciseName
+            && !canDoAt(exercise, gym)
+        )).length
+        : 0;
 
     // A search has no sections, so the starred matches go first instead.
     // Stable, so the library's own order holds within each half.
@@ -177,6 +226,10 @@ export function ExercisePicker({ library, busy, swapping, onPick, onClose }: Exe
     function item(exercise: LibraryExercise, shared: string[] | null = null) {
         const starred = picks?.isFavorite(exercise.name) ?? false;
 
+        // Only ever non-empty while the gym's filter is waived, or for a
+        // search's "not at" section: what it would take to do it here.
+        const missing = missingAt(exercise, gym);
+
         return (
             <div className="picker__row" key={`${exercise.name}-${exercise.equipment}`}>
                 <button
@@ -191,6 +244,9 @@ export function ExercisePicker({ library, busy, swapping, onPick, onClose }: Exe
                             not obvious from the name: what it trains in common. */}
                         {shared ? (
                             <span className="picker__item-muscles">{shared.join(' · ')}</span>
+                        ) : null}
+                        {missing.length > 0 ? (
+                            <span className="picker__item-missing">needs {missing.join(' · ')}</span>
                         ) : null}
                     </span>
                     <span className="picker__item-eq">{exercise.equipment}</span>
@@ -256,7 +312,32 @@ export function ExercisePicker({ library, busy, swapping, onPick, onClose }: Exe
                     autoComplete="off"
                     enterKeyHint="done"
                 />
-                <div className="chips">
+                {/* Where, above what with: the gym decides what is possible,
+                    and the equipment chips narrow that down. Only once a gym is
+                    saved — without one there is nothing to choose between. */}
+                {gyms && gyms.gyms.length > 0 ? (
+                    <div className="chips" role="group" aria-label="Where you are training">
+                        {[null, ...gyms.gyms.map((one) => one.name)].map((name) => {
+                            const on = name === (gym?.name ?? null);
+
+                            return (
+                                <button
+                                    key={name ?? ''}
+                                    type="button"
+                                    className={on ? 'chip chip--on' : 'chip'}
+                                    aria-pressed={on}
+                                    onClick={() => {
+                                        gyms.choose(name);
+                                        setEverywhere(false);
+                                    }}
+                                >
+                                    {name ?? 'Anywhere'}
+                                </button>
+                            );
+                        })}
+                    </div>
+                ) : null}
+                <div className="chips" role="group" aria-label="Equipment">
                     {filters.map((filter) => (
                         <button
                             key={filter}
@@ -292,6 +373,13 @@ export function ExercisePicker({ library, busy, swapping, onPick, onClose }: Exe
                     </section>
                 ) : null}
 
+                {gym && elsewhere.length > 0 ? (
+                    <section aria-label={`not at ${gym.name}`}>
+                        <span className="picker__section">NOT AT {gym.name.toUpperCase()}</span>
+                        {elsewhere.map((exercise) => item(exercise))}
+                    </section>
+                ) : null}
+
                 {/* Under what the library already has rather than over it: the
                     exercise with a history is the better pick, and a new name
                     is the answer only when nothing above is it. */}
@@ -306,10 +394,28 @@ export function ExercisePicker({ library, busy, swapping, onPick, onClose }: Exe
                     </button>
                 ) : null}
 
-                {results.length === 0 && close.length === 0 && shownTiers.length === 0 && !showCustom ? (
-                    <p className="picker__empty">
-                        Nothing in the library matches. Type a name to add it as a custom exercise.
-                    </p>
+                {results.length === 0
+                    && close.length === 0
+                    && elsewhere.length === 0
+                    && shownTiers.length === 0
+                    && !showCustom ? (
+                        <p className="picker__empty">
+                            Nothing in the library matches. Type a name to add it as a custom exercise.
+                        </p>
+                    ) : null}
+
+                {/* Last, where it does not push anything down: the way back to
+                    whatever the gym's kit list ruled out. */}
+                {gym && hidden > 0 ? (
+                    <button type="button" className="picker__hidden" onClick={() => setEverywhere(true)}>
+                        {hidden === 1 ? '1 more needs' : `${hidden} more need`} kit {gym.name} does
+                        not have. Show {hidden === 1 ? 'it' : 'them'}
+                    </button>
+                ) : null}
+                {gym && everywhere ? (
+                    <button type="button" className="picker__hidden" onClick={() => setEverywhere(false)}>
+                        Hide what {gym.name} cannot do
+                    </button>
                 ) : null}
             </div>
         </Sheet>

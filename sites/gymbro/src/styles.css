@@ -1809,6 +1809,102 @@ a:hover {
     color: var(--accent-ink);
 }
 
+/* The name opens the exercise's page. Still the table's text rather than a
+   link's blue: every row has one, and a column of underlines would be noise.
+   The accent comes on hover. */
+.table__label--link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.table__label--link:hover,
+.table__label--link:focus-visible {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* What the gym this browser is at cannot do, when a search still lists it. */
+.pill--away {
+    background: rgba(255, 139, 130, 0.1);
+    color: #ff8b82;
+}
+
+/* Which gym the table is filtered to, and the editor for them. */
+.library__gyms {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.library__gyms-label {
+    font: 600 10px/1 var(--mono);
+    letter-spacing: 0.16em;
+    color: var(--fg-35);
+}
+
+.library__gyms-hint {
+    font: 400 13px/1.5 var(--sans);
+    color: var(--fg-45);
+}
+
+/* How many rows the gym took out, and the way to see them anyway. */
+.library__hidden {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--fg-45);
+    font: 400 13px/1.5 var(--sans);
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: var(--fg-28);
+    text-underline-offset: 3px;
+}
+
+.library__hidden:hover {
+    color: var(--accent-ink);
+}
+
+/* A note inside a form group: the group's gap spaces it, not the note. */
+.exform__note {
+    margin: 0;
+}
+
+/* The kit a custom exercise needs, under the library's own headings. */
+.exform__kit {
+    display: grid;
+    gap: 7px;
+}
+
+.exform__kind,
+.gyms__kind {
+    font: 400 10px/1 var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fg-35);
+}
+
+/* A typed entry with its button beside it. */
+.exform__inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.exform__inline .text-input {
+    flex: 1 1 240px;
+    width: auto;
+    margin-top: 0;
+}
+
 /* ------------------------------------------------------------- analytics -- */
 
 .stats {
@@ -2234,6 +2330,13 @@ a:hover {
     gap: 0;
 }
 
+/* Scrolled, never squeezed: the body is a flex column, and a child that clips
+   its own overflow — a `.rows` list does, for its rounded ends — would
+   otherwise shrink to fit the panel and hide its last rows behind the first. */
+.modal__body--sections > * {
+    flex-shrink: 0;
+}
+
 .modal__section {
     margin-top: 22px;
     margin-bottom: 10px;
@@ -2357,6 +2460,242 @@ a:hover {
     color: var(--accent-ink);
     font: 500 15px/1.2 var(--sans);
     text-align: left;
+}
+
+/* ------------------------------------------------------- exercise page -- */
+
+/* Wider than a picker: the page sets two columns beside each other, and its
+   rows carry their actions on the same line as the name. */
+.modal__panel--wide {
+    max-width: 720px;
+    max-height: min(820px, 90vh);
+}
+
+/* Back to the exercise this page was opened from. */
+.xm__back {
+    display: block;
+    margin: -4px 0 10px -4px;
+    padding: 4px;
+    border: none;
+    background: transparent;
+    color: var(--accent-ink);
+    font: 500 13px/1.2 var(--sans);
+    text-align: left;
+}
+
+.xm__link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--accent-ink);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Whether the gym this browser is at can do it. */
+.xm__where {
+    margin: 18px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--fill);
+    font: 500 13px/1.4 var(--sans);
+    color: var(--fg-72);
+}
+
+.xm__where--no {
+    background: rgba(255, 139, 130, 0.08);
+    color: #ff8b82;
+}
+
+/* Last time and best, side by side. */
+.xm__stats {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.xm__stat {
+    padding: 2px 14px 14px;
+    border-radius: 12px;
+    background: var(--fill-soft);
+    display: flex;
+    flex-direction: column;
+}
+
+.xm__stat .modal__section {
+    margin-top: 12px;
+    line-height: 1.3;
+}
+
+.xm__stat-value {
+    font: 600 14px/1.4 var(--mono);
+    letter-spacing: -0.02em;
+}
+
+.xm__stat-none {
+    font: 400 12px/1.4 var(--sans);
+    letter-spacing: 0;
+    color: var(--fg-45);
+}
+
+/* What it trains, needs and how it is logged; then how to do it. */
+.xm__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 28px;
+}
+
+.xm__text {
+    margin: 0;
+    font: 400 14px/1.5 var(--sans);
+    color: var(--fg-72);
+    text-wrap: pretty;
+}
+
+.xm__text--muted {
+    font-size: 13px;
+    color: var(--fg-45);
+}
+
+.xm__kit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.xm__kit-item {
+    padding: 6px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--line-strong);
+    font: 500 12px/1 var(--sans);
+    color: var(--fg-72);
+}
+
+.xm__kit-item--missing {
+    border-color: rgba(255, 139, 130, 0.45);
+    color: #ff8b82;
+}
+
+.xm__cues {
+    margin: 0;
+    padding-left: 20px;
+    font: 400 14px/1.5 var(--sans);
+    color: var(--fg-72);
+}
+
+.xm__cues li + li {
+    margin-top: 6px;
+}
+
+/* An alternative: its name opens its page, and the actions beside it make it
+   one of this exercise's swaps — or move or remove one that is. */
+.xm__alt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-right: 10px;
+    background: var(--card);
+}
+
+.xm__alt-name {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 12px 14px;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+    text-align: left;
+}
+
+.xm__alt-name:hover .xm__alt-title {
+    color: var(--accent-ink);
+}
+
+.xm__alt-title {
+    font: 500 14px/1.25 var(--sans);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.xm__alt-sub {
+    flex: none;
+    font: 400 10px/1 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-40);
+}
+
+/* Adding a swap: the one action here that changes what the phone offers, so
+   it is not as quiet as the rest of the row. */
+.table__act--add {
+    color: var(--accent-ink);
+}
+
+.xm__add {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+}
+
+.xm__add .text-input {
+    flex: 1;
+    width: auto;
+    margin-top: 0;
+}
+
+.xm__add .ghost {
+    height: 44px;
+}
+
+/* ----------------------------------------------------------------- gyms -- */
+
+/* The editor's form is the panel's scrolling middle and its footer, so it
+   takes the room the head leaves and hands the scroll to its body. */
+.gyms__form {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.gyms__form .field .modal__section {
+    display: block;
+}
+
+.gyms__has {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.gyms__quick {
+    display: flex;
+    gap: 4px;
+}
+
+.gyms__group {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.gyms__delete {
+    margin-right: auto;
+}
+
+@media (max-width: 720px) {
+    .xm__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* ---------------------------------------------------------------- banner -- */

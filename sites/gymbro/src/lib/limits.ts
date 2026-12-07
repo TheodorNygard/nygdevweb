@@ -32,6 +32,16 @@ export const MAX_TAG = 40;
 /** What a custom exercise trains, main muscle first — `GymLimits.MaxMusclesPerExercise`. */
 export const MAX_MUSCLES = 3;
 
+/** The kit a custom exercise needs — `GymLimits.MaxNeedsPerExercise`. */
+export const MAX_NEEDS = 12;
+
+/** Its hand-picked stand-ins — `GymLimits.MaxAlternativesPerExercise`. */
+export const MAX_ALTERNATIVES = 6;
+
+/** Its form cues, and how long each — `GymLimits.MaxCuesPerExercise`, `MaxCueLength`. */
+export const MAX_CUES = 6;
+export const MAX_CUE = 120;
+
 /** The profile's goal and injuries, each — `GymLimits.MaxProfileTextLength`. */
 export const MAX_PROFILE_TEXT = 400;
 

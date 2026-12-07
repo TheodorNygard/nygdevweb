@@ -5,9 +5,12 @@ import {
     dayLabel,
     daysForWeek,
     equipmentFor,
+    findExercise,
+    isBetter,
     isRestWeek,
     isSkipped,
     isWarmUpRpe,
+    loadOf,
     num,
     repsInTank,
     rpeForTank,
@@ -21,6 +24,7 @@ import {
     type DatedSession,
     type ExerciseLibrary,
     type LifterProfile,
+    type Load,
     type MesocycleSummary,
     type SessionDetail,
     type SessionEntry,
@@ -73,12 +77,18 @@ export type CoachingInput = BlockCoaching | FreeCoaching;
  */
 const BAR_KG = 20;
 
+/** A per-hand weight is one of two, so for volume a set of it counts both hands. */
+const HANDS = 2;
+
 /**
- * The library's equipment word for a dumbbell lift. A dumbbell weight is logged
- * per hand, so for volume a set on one of these counts both hands.
+ * What the brackets after an exercise say about its weight, where it is not
+ * simply the whole weight moved — see `Load`.
  */
-const DUMBBELL = 'Dumbbell';
-const DUMBBELL_HANDS = 2;
+const LOAD_WORDS: Record<Exclude<Load, 'total'>, string> = {
+    'per-hand': 'per hand',
+    added: 'added',
+    assisted: 'assisted',
+};
 
 /** The working sets a week per group the planner's tally is aimed at. */
 const SETS_LOW = 10;
@@ -93,17 +103,23 @@ const READING = {
     units: '- Weights are kilograms. A set is written `weight × reps @ RPE`, e.g. `62.5 × 8 @ 8`.',
     bar: `- **Barbell weights include the bar** (a standard ${BAR_KG} kg bar): \`60 × 5\` on a bench press `
         + 'is 60 kg total on the bar, not 60 kg of plates. Nothing is logged per side.',
-    dumbbell: '- **Dumbbell weights are per hand**: `30 × 10` on a dumbbell press is two 30 kg dumbbells. '
-        + 'Each exercise carries its equipment in brackets, so a reader can tell which rule applies.',
+    load: '- **What a weight means depends on the exercise**, and its brackets say so whenever it is not '
+        + 'the whole weight moved: `per hand` is one of two dumbbells or handles (`30 × 10` on a dumbbell '
+        + 'press is two 30 kg dumbbells), `added` is on top of bodyweight (`0 × 8` is bodyweight alone), '
+        + 'and `assisted` is the help a counterweight gives, so a lower number is the harder set. '
+        + '`per side` means the reps are each side’s.',
     rpe: '- RPE is rated on a 5–10 scale in halves: 10 is nothing left, 9 one rep left, 8 about two, '
         + '7 about three, 6 four or more. A set without `@` was not rated and is still a working set.',
     warmUp: '- Sets at RPE 5 or 5.5 are warm-ups and are marked `(warm-up)`. They are recorded but do '
         + 'not count as working sets',
     topSet: '- “Top set” is the heaviest set logged for an exercise in a session (more reps break a '
-        + 'tie). It is what was lifted, not an estimated one-rep max.',
+        + 'tie). It is what was lifted, not an estimated one-rep max. On an `assisted` exercise it is '
+        + 'the set with the least help, and a negative change is progress.',
     volume: '- “Total volume” is weight × reps summed over every set in the session, warm-ups included, '
-        + `with a dumbbell set counted for both hands (× ${DUMBBELL_HANDS}). The app’s own screens `
-        + 'count a dumbbell once, so their volume reads lower for dumbbell work.',
+        + `with a per-hand set counted for both hands (× ${HANDS}). Bodyweight is not in it: an \`added\` `
+        + 'set counts what was added, and an `assisted` set counts nothing, since its number is help '
+        + 'rather than load. The app’s own screens count every logged weight once, so their volume reads '
+        + 'lower for per-hand work.',
     swapped: '- “Swapped in for X” means the exercise replaced X in that session — usually because the '
         + 'equipment was taken.',
     groups: '- Muscle groups are the ones the planner counts: '
@@ -132,16 +148,17 @@ function pointText(point: LiftPoint): string {
 }
 
 /**
- * The heaviest of a lift's top sets, more reps breaking a tie — the rule each
- * one was picked by. A series always has a point; see `seriesOf`.
+ * The best of a lift's top sets by the rule each one was picked by — heaviest,
+ * more reps breaking a tie, or the least help on an assisted machine. A series
+ * always has a point; see `seriesOf`.
  */
-function bestOf(points: readonly LiftPoint[]): LiftPoint {
-    return points.reduce((top, point) => (
-        point.weightKg > top.weightKg
-        || (point.weightKg === top.weightKg && point.reps > top.reps)
-            ? point
-            : top
-    ));
+function bestOf(points: readonly LiftPoint[], load: Load): LiftPoint {
+    return points.reduce((top, point) => (isBetter(point, top, load) ? point : top));
+}
+
+/** How an exercise's weight is counted, by name, for `seriesOf` and `bestOf`. */
+function loadsIn(library: ExerciseLibrary | null): (exerciseName: string) => Load {
+    return (exerciseName) => loadOf(findExercise(library, exerciseName));
 }
 
 /** `+5`, `-2.5`, `0` — a delta with its sign said. */
@@ -214,31 +231,56 @@ function groupName(group: string): string {
     return group === NO_GROUP ? 'No group' : group;
 }
 
-/** `bar · chest` — what the brackets after an exercise's name say. */
+/**
+ * `bar · chest`, `dumbbell · chest · per hand` — what the brackets after an
+ * exercise's name say: its equipment and group, and how its weight is counted
+ * wherever that is not the whole weight moved.
+ */
 function detailOf(exerciseName: string, library: ExerciseLibrary | null): string {
-    return [equipmentFor(library, exerciseName), groupName(groupOf(exerciseName, library))]
+    const exercise = findExercise(library, exerciseName);
+    const load = loadOf(exercise);
+
+    return [
+        equipmentFor(library, exerciseName),
+        groupName(groupOf(exerciseName, library)),
+        load === 'total' ? null : LOAD_WORDS[load],
+        exercise?.perSide ? 'per side' : null,
+    ]
+        .filter((part): part is string => part !== null)
         .join(' · ')
         .toLowerCase();
 }
 
-/** How many hands a logged weight stands for: two on a dumbbell lift, one otherwise. */
-function handsFor(library: ExerciseLibrary | null, exerciseName: string): number {
-    return equipmentFor(library, exerciseName) === DUMBBELL ? DUMBBELL_HANDS : 1;
+/**
+ * What one kilogram logged on an exercise adds to volume: two on a per-hand
+ * lift, nothing on an assisted one — its number is help, not load — and one
+ * otherwise, an added weight included, since bodyweight is never counted.
+ */
+function volumeFactor(library: ExerciseLibrary | null, exerciseName: string): number {
+    switch (loadOf(findExercise(library, exerciseName))) {
+        case 'per-hand':
+            return HANDS;
+        case 'assisted':
+            return 0;
+        default:
+            return 1;
+    }
 }
 
 /**
- * Weight × reps over every set, warm-ups included, with a dumbbell set counted
- * for both hands. Summed here rather than read off the API's `volumeKg`, which
- * counts the weight as logged: the document states that dumbbells are per
- * hand, and its volume has to agree with what it states.
+ * Weight × reps over every set, warm-ups included, counted the way each
+ * exercise's weight is logged — see `volumeFactor`. Summed here rather than
+ * read off the API's `volumeKg`, which counts every weight as logged: the
+ * document states what a per-hand weight is, and its volume has to agree with
+ * what it states.
  */
 function volumeOf(entries: readonly SessionEntry[], library: ExerciseLibrary | null): number {
     let total = 0;
 
     for (const entry of entries) {
-        const hands = handsFor(library, entry.exerciseName);
+        const factor = volumeFactor(library, entry.exerciseName);
 
-        for (const set of entry.sets) total += set.weightKg * set.reps * hands;
+        for (const set of entry.sets) total += set.weightKg * set.reps * factor;
     }
 
     return total;
@@ -324,11 +366,15 @@ function ownExercisesSection(
     if (described.length === 0 && undescribed.length === 0) return [];
 
     const lines = described.map((exercise) => {
+        const load = loadOf({ ...exercise, equipment: exercise.equipment ?? 'Custom' });
         const parts = [
             exercise.equipment ?? 'equipment not given',
             exercise.group ?? 'no group',
             exercise.muscles?.length ? `trains ${exercise.muscles.join(', ')}` : null,
             exercise.variationOf ? `a variation of ${exercise.variationOf}` : null,
+            load === 'total' ? null : `weight logged ${LOAD_WORDS[load]}`,
+            exercise.perSide ? 'reps per side' : null,
+            exercise.needs?.length ? `needs ${exercise.needs.join(', ')}` : null,
         ].filter((part): part is string => part !== null);
 
         return `- ${exercise.name}: ${parts.join('; ')}`;
@@ -382,16 +428,17 @@ function goalsSection(profile: LifterProfile): string[] {
  * own and a reader cannot guess them: RPE 5 and 5.5 are warm-ups and count
  * toward nothing, a plan prescribes sets and never weights, the intensity
  * target is reps in reserve that falls week by week, the last week is a deload
- * at half the sets rounded up, a barbell weight includes the bar and a dumbbell
- * weight is per hand. A model told none of that would read a warm-up as a bad
- * set, the rest week as a collapse and a dumbbell press as half the lift.
+ * at half the sets rounded up, a barbell weight includes the bar, a dumbbell
+ * weight is per hand and an assisted one is help. A model told none of that
+ * would read a warm-up as a bad set, the rest week as a collapse, a dumbbell
+ * press as half the lift and less help on a pull-up as a weaker set.
  *
  * What it reports is what was logged and nothing derived past the app's own
  * definitions: top sets rather than estimated maxes (the reason Analytics
  * charts them), working sets per group by the same rule as the builder's
  * tally, and targets by the same functions the phone used to show them. The
- * one number it sums for itself is volume, because the API's counts a dumbbell
- * once and this document says a dumbbell is per hand.
+ * one number it sums for itself is volume, because the API's counts a per-hand
+ * weight once and this document says it is one of two.
  *
  * Where it compares across time it compares like with like: the same exercise
  * on the same plan day, week against week. Every top set is labelled with its
@@ -420,7 +467,7 @@ function blockExport({ block, sessions, library, custom, profile, exportedOn }: 
     out.push([
         READING.units,
         READING.bar,
-        READING.dumbbell,
+        READING.load,
         READING.rpe,
         `${READING.warmUp} or toward a plan’s set target.`,
         '- The plan prescribes **sets only** — never a weight or a rep count. The lifter picks the '
@@ -499,7 +546,8 @@ function blockExport({ block, sessions, library, custom, profile, exportedOn }: 
 
     // --------------------------------------------------------------- progress
 
-    const series = seriesOf(finished, dateOf);
+    const loads = loadsIn(library);
+    const series = seriesOf(finished, dateOf, loads);
 
     out.push('## Progress by exercise (finished sessions)');
 
@@ -522,7 +570,7 @@ function blockExport({ block, sessions, library, custom, profile, exportedOn }: 
                     String(lift.points.length),
                     first ? pointText(first) : '—',
                     last ? pointText(last) : '—',
-                    pointText(bestOf(lift.points)),
+                    pointText(bestOf(lift.points, loads(lift.name))),
                     changeText(lift.points),
                 ];
             }),
@@ -740,7 +788,7 @@ function freeExport({ sessions, from, to, library, custom, profile, exportedOn }
     out.push([
         READING.units,
         READING.bar,
-        READING.dumbbell,
+        READING.load,
         READING.rpe,
         `${READING.warmUp}.`,
         '- **There is no plan.** These workouts were logged as they came, not against a programme: '
@@ -780,7 +828,8 @@ function freeExport({ sessions, from, to, library, custom, profile, exportedOn }
 
     // --------------------------------------------------------------- progress
 
-    const series = seriesOf(submitted, dateOf);
+    const loads = loadsIn(library);
+    const series = seriesOf(submitted, dateOf, loads);
 
     out.push('## Progress by exercise (finished workouts)');
 
@@ -803,7 +852,7 @@ function freeExport({ sessions, from, to, library, custom, profile, exportedOn }
                     String(lift.points.length),
                     start ? pointText(start) : '—',
                     end ? pointText(end) : '—',
-                    pointText(bestOf(lift.points)),
+                    pointText(bestOf(lift.points, loads(lift.name))),
                     change,
                 ];
             }),
