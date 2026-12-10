@@ -24,25 +24,18 @@ applyTheme(readTheme());
 // unlucky one. Firing here puts the cold start alongside all of it instead of
 // after it.
 //
-// No token, and none needed. Easy Auth on the function app enforces sign-in —
-// `require_authentication = true` with `Return401` in
-// `terraform/consumption.tf` — so this is answered by the platform with an
-// empty 401 and never reaches a function: no invocation, no Cosmos read, no
-// RU. It still warms the app, because on Flex Consumption that auth module
-// runs on the app's own instance, so answering even a refusal means scaling
-// one up from zero. Measured with the gate on, in September 2026: about 1.7 s
-// for the first ping after an idle spell, about 0.1 s for the ones behind it. The response
-// is never read; the instance starting is the whole point.
+// No token, and none needed: `GET /health` is the one route Easy Auth lets
+// through unauthenticated (`excluded_paths` in `terraform/consumption.tf`), and
+// it answers 204 without reading anything — no Cosmos read, no RU. A plain GET
+// with no headers of its own, so there is no CORS preflight in front of it
+// either. The response is never read; the instance starting is the whole point.
 //
-// If that ever stops being true — Easy Auth answering from somewhere in front
-// of the instance — this would warm nothing, silently, since a ping whose
-// answer is discarded cannot tell the difference. Delete these lines then; the
-// cache below is what carries the app-open case.
-//
-// `warm=1` is ignored by the route and is there for anyone reading the
-// platform's HTTP logs, where every app open now leaves a 401: the query
-// string is what tells those apart from a real expired-token failure.
-void fetch(`${API_BASE}/gym/mesocycles/current?warm=1`, { credentials: 'omit' })
+// Before that route existed this pinged `/gym/mesocycles/current` without a
+// token. Easy Auth's 401 woke the instance just the same — measured in
+// September 2026: about 1.7 s for the first ping after an idle spell, about
+// 0.1 s for the ones behind it — but left a failed request in Application
+// Insights for every app open. `apifunctionapp/Health.cs` has the rest.
+void fetch(`${API_BASE}/health`, { credentials: 'omit' })
     .catch(() => {
         // Offline, blocked, or refused. The app is about to find that out
         // properly through a call whose answer it actually reads.
