@@ -63,10 +63,15 @@ export function useFavorites(
     const serverKey = (server ?? NONE).join('\n');
     const [adopted, setAdopted] = useState(serverKey);
 
-    if (adopted !== serverKey && !sending.current) {
+    if (adopted !== serverKey) {
+        // Marked as seen even mid-write. Left unmarked, it would be adopted on
+        // the first render after the write landed and put the screen back on
+        // a list the write has since replaced. It is still what a failed write
+        // falls back to: the server kept it.
         setAdopted(serverKey);
-        setFavorites([...(server ?? NONE)]);
         confirmed.current = [...(server ?? NONE)];
+
+        if (!sending.current) setFavorites([...(server ?? NONE)]);
     }
 
     const send = useCallback(async (list: string[]) => {
