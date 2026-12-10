@@ -734,8 +734,8 @@ the API's arrays to be checked, which is most of what this app does.
 
 Two build settings are there for what ships rather than for what compiles.
 `node_modules` is split in two: whatever `auth.html` reaches becomes the
-`bridge` chunk (~115 kB), and the rest — React, and the MSAL the app alone
-uses — becomes `vendor` (~325 kB). So an app edit reships ~70 kB instead of
+`bridge` chunk (~125 kB), and the rest — React, and the MSAL the app alone
+uses — becomes `vendor` (~380 kB). So an app edit reships ~120 kB instead of
 invalidating either, and every return from Entra downloads the bridge rather
 than all of React before the app starts. Left unassigned those shared modules fold back into `vendor`,
 which is why `manualChunks` names the chunk rather than returning `undefined`.
