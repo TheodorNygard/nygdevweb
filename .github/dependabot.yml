@@ -20,6 +20,11 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    ignore:
+      # Pinned by SHA to the head of its v1 branch on purpose (see the deploy
+      # workflows). Its tags lag that branch, so any update Dependabot proposes
+      # would be a step back.
+      - dependency-name: Azure/static-web-apps-deploy
     schedule:
       interval: weekly
       day: monday
