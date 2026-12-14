@@ -1,0 +1,1003 @@
+{
+  "version": "2026-12-07",
+  "equipment": [
+    "Bar",
+    "Dumbbell",
+    "Cable",
+    "Machine",
+    "Bodyweight"
+  ],
+  "kit": [
+    { "kind": "Free weights", "items": ["Barbell", "EZ Bar", "Trap Bar", "Dumbbells", "Kettlebells", "Landmine"] },
+    { "kind": "Benches and racks", "items": ["Rack", "Bench", "Incline Bench", "Decline Bench", "Preacher Bench", "Back Extension Bench"] },
+    { "kind": "Bars and small kit", "items": ["Pull-up Bar", "Dip Bars", "Ab Wheel", "Bands"] },
+    { "kind": "Cables", "items": ["Cable Station", "Lat Pulldown", "Cable Row"] },
+    { "kind": "Machines", "items": ["Smith Machine", "Leg Press", "Hack Squat", "Leg Extension", "Leg Curl", "Standing Calf Machine", "Seated Calf Machine", "Hip Abduction Machine", "Chest Press Machine", "Shoulder Press Machine", "Pec Deck", "Lateral Raise Machine", "Row Machine", "Ab Machine", "Assisted Pull-up Machine"] }
+  ],
+  "exercises": [
+    {
+      "name": "Bench Press", "equipment": "Bar", "group": "Chest", "muscles": ["Chest", "Triceps", "Front Delts"], "pattern": "horizontal-push",
+      "needs": ["Barbell", "Bench", "Rack"],
+      "alternatives": ["Dumbbell Bench Press", "Machine Chest Press", "Smith Machine Bench Press", "Push-up"],
+      "cues": [
+        "Pin your shoulder blades back and down before you unrack",
+        "Lower to the lower chest, forearms vertical",
+        "Drive your feet into the floor and press back over your shoulders"
+      ]
+    },
+    {
+      "name": "Dumbbell Bench Press", "equipment": "Dumbbell", "group": "Chest", "muscles": ["Chest", "Triceps", "Front Delts"], "pattern": "horizontal-push", "variationOf": "Bench Press",
+      "needs": ["Dumbbells", "Bench"],
+      "alternatives": ["Bench Press", "Machine Chest Press", "Push-up"],
+      "cues": [
+        "Kick the dumbbells up off your knees as you lie back",
+        "Lower until your elbows are just below the bench",
+        "Press up and slightly in, without knocking the bells together"
+      ]
+    },
+    {
+      "name": "Incline Bench Press", "equipment": "Bar", "group": "Chest", "muscles": ["Chest", "Front Delts", "Triceps"], "pattern": "horizontal-push", "variationOf": "Bench Press",
+      "needs": ["Barbell", "Incline Bench", "Rack"],
+      "alternatives": ["Incline Dumbbell Press", "Machine Chest Press", "Bench Press"],
+      "cues": [
+        "Bench at about 30 degrees, not steeper",
+        "Lower to the top of the chest, just under the collarbones",
+        "Keep your upper back pinned and your hips on the bench"
+      ]
+    },
+    {
+      "name": "Incline Dumbbell Press", "equipment": "Dumbbell", "group": "Chest", "muscles": ["Chest", "Front Delts", "Triceps"], "pattern": "horizontal-push", "variationOf": "Bench Press",
+      "needs": ["Dumbbells", "Incline Bench"],
+      "alternatives": ["Incline Bench Press", "Dumbbell Bench Press", "Machine Chest Press"],
+      "cues": [
+        "Bench at about 30 degrees",
+        "Lower to the upper chest, elbows at about 45 degrees",
+        "Press up over your shoulders, not out in front"
+      ]
+    },
+    {
+      "name": "Machine Chest Press", "equipment": "Machine", "group": "Chest", "muscles": ["Chest", "Triceps", "Front Delts"], "pattern": "horizontal-push", "variationOf": "Bench Press",
+      "needs": ["Chest Press Machine"],
+      "alternatives": ["Dumbbell Bench Press", "Bench Press", "Push-up"],
+      "cues": [
+        "Set the seat so the handles line up with mid-chest",
+        "Keep your shoulder blades back against the pad",
+        "Control the return; don’t let the stack touch down"
+      ]
+    },
+    {
+      "name": "Close-Grip Bench Press", "equipment": "Bar", "group": "Chest", "muscles": ["Triceps", "Chest", "Front Delts"], "pattern": "horizontal-push", "variationOf": "Bench Press",
+      "needs": ["Barbell", "Bench", "Rack"],
+      "alternatives": ["Dip", "Push-up", "Skull Crusher"],
+      "cues": [
+        "Hands about shoulder-width apart",
+        "Elbows tucked close to your sides",
+        "Lower to the lower chest and lock out with the triceps"
+      ]
+    },
+    {
+      "name": "Decline Bench Press", "equipment": "Bar", "group": "Chest", "muscles": ["Chest", "Triceps", "Front Delts"], "pattern": "horizontal-push", "variationOf": "Bench Press",
+      "needs": ["Barbell", "Decline Bench", "Rack"],
+      "alternatives": ["Dip", "Bench Press", "Dumbbell Bench Press"],
+      "cues": [
+        "Hook your legs in before you unrack",
+        "Lower to the lower chest",
+        "Use a spotter: a decline is hard to bail out of"
+      ]
+    },
+    {
+      "name": "Smith Machine Bench Press", "equipment": "Machine", "group": "Chest", "muscles": ["Chest", "Triceps", "Front Delts"], "pattern": "horizontal-push", "variationOf": "Bench Press",
+      "needs": ["Smith Machine", "Bench"],
+      "alternatives": ["Bench Press", "Machine Chest Press", "Dumbbell Bench Press"],
+      "cues": [
+        "Set the bench so the bar comes down on your lower chest",
+        "Set the safety stops just above your chest",
+        "Twist to unhook, then press straight up the rails"
+      ]
+    },
+    {
+      "name": "Push-up", "equipment": "Bodyweight", "group": "Chest", "muscles": ["Chest", "Triceps", "Front Delts"], "pattern": "horizontal-push",
+      "needs": [],
+      "alternatives": ["Dumbbell Bench Press", "Machine Chest Press", "Dip"],
+      "cues": [
+        "Hands under your shoulders, body in one straight line",
+        "Lower until your chest nearly touches, elbows at about 45 degrees",
+        "Squeeze your glutes so your hips don’t sag"
+      ]
+    },
+
+    {
+      "name": "Overhead Press", "equipment": "Bar", "group": "Shoulders", "muscles": ["Front Delts", "Triceps", "Side Delts"], "pattern": "vertical-push",
+      "needs": ["Barbell", "Rack"],
+      "alternatives": ["Dumbbell Shoulder Press", "Machine Shoulder Press", "Arnold Press"],
+      "cues": [
+        "Grip just outside your shoulders, elbows a little in front of the bar",
+        "Squeeze your glutes and abs; don’t lean back",
+        "Move your head back, then through once the bar passes it"
+      ]
+    },
+    {
+      "name": "Dumbbell Shoulder Press", "equipment": "Dumbbell", "group": "Shoulders", "muscles": ["Front Delts", "Side Delts", "Triceps"], "pattern": "vertical-push", "variationOf": "Overhead Press",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Overhead Press", "Machine Shoulder Press", "Arnold Press"],
+      "cues": [
+        "Start with the dumbbells at ear height, palms forward",
+        "Press up and slightly in until your arms are straight",
+        "Keep your ribs down; don’t arch to finish the rep"
+      ]
+    },
+    {
+      "name": "Machine Shoulder Press", "equipment": "Machine", "group": "Shoulders", "muscles": ["Front Delts", "Triceps", "Side Delts"], "pattern": "vertical-push", "variationOf": "Overhead Press",
+      "needs": ["Shoulder Press Machine"],
+      "alternatives": ["Dumbbell Shoulder Press", "Overhead Press", "Arnold Press"],
+      "cues": [
+        "Set the seat so the handles start at shoulder height",
+        "Keep your back flat against the pad",
+        "Press to just short of lockout and lower under control"
+      ]
+    },
+    {
+      "name": "Arnold Press", "equipment": "Dumbbell", "group": "Shoulders", "muscles": ["Front Delts", "Side Delts", "Triceps"], "pattern": "vertical-push", "variationOf": "Overhead Press",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Dumbbell Shoulder Press", "Machine Shoulder Press", "Overhead Press"],
+      "cues": [
+        "Start with your palms facing you, dumbbells in front of your chin",
+        "Turn your palms forward as you press",
+        "Turn them back on the way down"
+      ]
+    },
+
+    {
+      "name": "Squat", "equipment": "Bar", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat",
+      "needs": ["Barbell", "Rack"],
+      "alternatives": ["Hack Squat", "Leg Press", "Smith Machine Squat", "Goblet Squat"],
+      "cues": [
+        "Bar on your upper back; brace hard before every rep",
+        "Sit down between your heels, knees tracking over your toes",
+        "Drive up through the whole foot, chest up"
+      ]
+    },
+    {
+      "name": "Front Squat", "equipment": "Bar", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat", "variationOf": "Squat",
+      "needs": ["Barbell", "Rack"],
+      "alternatives": ["Goblet Squat", "Hack Squat", "Leg Press"],
+      "cues": [
+        "Bar on the front of your shoulders, elbows high",
+        "Stay upright and sit straight down",
+        "Lead out of the bottom with your elbows"
+      ]
+    },
+    {
+      "name": "Hack Squat", "equipment": "Machine", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat", "variationOf": "Squat",
+      "needs": ["Hack Squat"],
+      "alternatives": ["Leg Press", "Squat", "Smith Machine Squat"],
+      "cues": [
+        "Feet shoulder-width, in the middle of the platform",
+        "Lower until your thighs are at least parallel",
+        "Keep your back flat against the pad"
+      ]
+    },
+    {
+      "name": "Goblet Squat", "equipment": "Dumbbell", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat", "variationOf": "Squat",
+      "needs": ["Dumbbells"], "load": "total",
+      "alternatives": ["Front Squat", "Leg Press", "Bulgarian Split Squat"],
+      "cues": [
+        "Hold one dumbbell upright against your chest",
+        "Sit down between your knees, elbows inside them",
+        "Keep your chest up and your heels down"
+      ]
+    },
+    {
+      "name": "Smith Machine Squat", "equipment": "Machine", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat", "variationOf": "Squat",
+      "needs": ["Smith Machine"],
+      "alternatives": ["Squat", "Hack Squat", "Leg Press"],
+      "cues": [
+        "Feet a little in front of the bar",
+        "Set the safety stops just below your bottom position",
+        "Sit down and back, then drive up through the whole foot"
+      ]
+    },
+    {
+      "name": "Bodyweight Squat", "equipment": "Bodyweight", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat", "variationOf": "Squat",
+      "needs": [],
+      "alternatives": ["Goblet Squat", "Bulgarian Split Squat", "Lunge"],
+      "cues": [
+        "Feet shoulder-width, toes turned slightly out",
+        "Sit as deep as you can with your heels down",
+        "Arms forward for balance, chest up"
+      ]
+    },
+
+    {
+      "name": "Deadlift", "equipment": "Bar", "group": "Posterior", "muscles": ["Glutes", "Hamstrings", "Lower Back"], "pattern": "hinge",
+      "needs": ["Barbell"],
+      "alternatives": ["Trap Bar Deadlift", "Romanian Deadlift", "Dumbbell Romanian Deadlift"],
+      "cues": [
+        "Bar over the middle of your foot, shins close to it",
+        "Pull the slack out of the bar before it leaves the floor",
+        "Push the floor away; hips and shoulders rise together"
+      ]
+    },
+    {
+      "name": "Trap Bar Deadlift", "equipment": "Bar", "group": "Posterior", "muscles": ["Glutes", "Quads", "Hamstrings"], "pattern": "hinge", "variationOf": "Deadlift",
+      "needs": ["Trap Bar"],
+      "alternatives": ["Deadlift", "Sumo Deadlift", "Dumbbell Romanian Deadlift"],
+      "cues": [
+        "Stand in the middle of the bar, handles in line with your ankles",
+        "Hips higher than a squat, chest up, back flat",
+        "Drive through your feet and stand tall"
+      ]
+    },
+    {
+      "name": "Sumo Deadlift", "equipment": "Bar", "group": "Posterior", "muscles": ["Glutes", "Hamstrings", "Quads"], "pattern": "hinge", "variationOf": "Deadlift",
+      "needs": ["Barbell"],
+      "alternatives": ["Deadlift", "Trap Bar Deadlift", "Romanian Deadlift"],
+      "cues": [
+        "Wide stance, toes out, hands inside your knees",
+        "Push your knees out over your toes",
+        "Wedge your hips to the bar, then push the floor apart"
+      ]
+    },
+
+    {
+      "name": "Romanian Deadlift", "equipment": "Bar", "group": "Posterior", "muscles": ["Hamstrings", "Glutes", "Lower Back"], "pattern": "hinge",
+      "needs": ["Barbell"],
+      "alternatives": ["Dumbbell Romanian Deadlift", "Good Morning", "Back Extension", "Leg Curl"],
+      "cues": [
+        "Start standing, with a soft bend in the knees that stays put",
+        "Push your hips back, sliding the bar down your thighs",
+        "Stop where your hamstrings stop you, back still flat"
+      ]
+    },
+    {
+      "name": "Dumbbell Romanian Deadlift", "equipment": "Dumbbell", "group": "Posterior", "muscles": ["Hamstrings", "Glutes", "Lower Back"], "pattern": "hinge", "variationOf": "Romanian Deadlift",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Romanian Deadlift", "Cable Pull-Through", "Back Extension"],
+      "cues": [
+        "Dumbbells in front of your thighs",
+        "Push your hips back, keeping the dumbbells close to your legs",
+        "Stand up by squeezing your glutes"
+      ]
+    },
+
+    {
+      "name": "Good Morning", "equipment": "Bar", "group": "Posterior", "muscles": ["Hamstrings", "Lower Back", "Glutes"], "pattern": "hinge",
+      "needs": ["Barbell", "Rack"],
+      "alternatives": ["Romanian Deadlift", "Back Extension", "Cable Pull-Through"],
+      "cues": [
+        "Bar on your upper back, as for a squat",
+        "Soft knees; push your hips back until your torso is near level",
+        "Keep your back flat the whole way"
+      ]
+    },
+    {
+      "name": "Back Extension", "equipment": "Bodyweight", "group": "Posterior", "muscles": ["Lower Back", "Glutes", "Hamstrings"], "pattern": "hinge",
+      "needs": ["Back Extension Bench"],
+      "alternatives": ["Romanian Deadlift", "Good Morning", "Cable Pull-Through"],
+      "cues": [
+        "Pad just below the crease of your hips",
+        "Lower by hinging at the hips, back flat",
+        "Rise until your body is straight; don’t arch past it"
+      ]
+    },
+    {
+      "name": "Cable Pull-Through", "equipment": "Cable", "group": "Posterior", "muscles": ["Glutes", "Hamstrings"], "pattern": "hinge",
+      "needs": ["Cable Station"],
+      "alternatives": ["Hip Thrust", "Romanian Deadlift", "Back Extension"],
+      "cues": [
+        "Face away from a low pulley, rope between your legs",
+        "Hinge back and let the rope pull your hips",
+        "Drive your hips through and squeeze at the top"
+      ]
+    },
+
+    {
+      "name": "Hip Thrust", "equipment": "Bar", "group": "Posterior", "muscles": ["Glutes", "Hamstrings"], "pattern": "hip-thrust",
+      "needs": ["Barbell", "Bench"],
+      "alternatives": ["Glute Bridge", "Cable Pull-Through", "Romanian Deadlift"],
+      "cues": [
+        "Upper back on the edge of the bench, bar padded over your hips",
+        "Feet flat, shins vertical at the top",
+        "Tuck your chin and ribs, and lock out with your glutes"
+      ]
+    },
+    {
+      "name": "Glute Bridge", "equipment": "Bodyweight", "group": "Posterior", "muscles": ["Glutes", "Hamstrings"], "pattern": "hip-thrust", "variationOf": "Hip Thrust",
+      "needs": [],
+      "alternatives": ["Hip Thrust", "Cable Pull-Through", "Back Extension"],
+      "cues": [
+        "Lie on your back, feet flat near your glutes",
+        "Drive through your heels to lift your hips",
+        "Squeeze at the top without arching your lower back"
+      ]
+    },
+    {
+      "name": "Hip Abduction", "equipment": "Machine", "group": "Posterior", "muscles": ["Glutes"], "pattern": "hip-abduction",
+      "needs": ["Hip Abduction Machine"],
+      "cues": [
+        "Sit tall with your back against the pad",
+        "Push your knees out against the pads",
+        "Pause at the widest point and return slowly"
+      ]
+    },
+
+    {
+      "name": "Barbell Row", "equipment": "Bar", "group": "Back", "muscles": ["Upper Back", "Lats", "Rear Delts"], "pattern": "horizontal-pull",
+      "needs": ["Barbell"],
+      "alternatives": ["Dumbbell Row", "Chest-Supported Row", "Seated Row"],
+      "cues": [
+        "Hinge to about 45 degrees with a flat back",
+        "Pull the bar to your lower ribs",
+        "Lead with your elbows and squeeze your shoulder blades"
+      ]
+    },
+    {
+      "name": "Dumbbell Row", "equipment": "Dumbbell", "group": "Back", "muscles": ["Lats", "Upper Back", "Rear Delts"], "pattern": "horizontal-pull", "variationOf": "Barbell Row",
+      "needs": ["Dumbbells", "Bench"], "load": "total", "perSide": true,
+      "alternatives": ["Seated Row", "Chest-Supported Row", "Barbell Row"],
+      "cues": [
+        "One hand and knee on the bench, back flat",
+        "Pull the dumbbell toward your hip",
+        "Let it hang to a full stretch at the bottom"
+      ]
+    },
+    {
+      "name": "Chest-Supported Row", "equipment": "Machine", "group": "Back", "muscles": ["Upper Back", "Lats", "Rear Delts"], "pattern": "horizontal-pull", "variationOf": "Barbell Row",
+      "needs": ["Row Machine"],
+      "alternatives": ["Seated Row", "Dumbbell Row", "T-Bar Row"],
+      "cues": [
+        "Chest against the pad, feet planted",
+        "Pull your elbows back past your torso",
+        "Squeeze your shoulder blades together, then reach forward"
+      ]
+    },
+    {
+      "name": "T-Bar Row", "equipment": "Bar", "group": "Back", "muscles": ["Upper Back", "Lats", "Rear Delts"], "pattern": "horizontal-pull", "variationOf": "Barbell Row",
+      "needs": ["Barbell", "Landmine"],
+      "alternatives": ["Barbell Row", "Chest-Supported Row", "Seated Row"],
+      "cues": [
+        "Straddle the bar, hinged over with a flat back",
+        "Pull the handle to your chest",
+        "Don’t heave it up with your hips"
+      ]
+    },
+    {
+      "name": "Pendlay Row", "equipment": "Bar", "group": "Back", "muscles": ["Upper Back", "Lats", "Rear Delts"], "pattern": "horizontal-pull", "variationOf": "Barbell Row",
+      "needs": ["Barbell"],
+      "alternatives": ["Barbell Row", "T-Bar Row", "Dumbbell Row"],
+      "cues": [
+        "Torso level with the floor, bar starting on the floor",
+        "Row it hard to the lower chest",
+        "Set the bar back down on every rep"
+      ]
+    },
+
+    {
+      "name": "Pull-up", "equipment": "Bodyweight", "group": "Back", "muscles": ["Lats", "Upper Back", "Biceps"], "pattern": "vertical-pull",
+      "needs": ["Pull-up Bar"],
+      "alternatives": ["Lat Pulldown", "Assisted Pull-up", "Chin-up"],
+      "cues": [
+        "Hands just outside shoulder-width, palms away",
+        "Pull your chest toward the bar, elbows down",
+        "Lower to a full hang under control"
+      ]
+    },
+    {
+      "name": "Chin-up", "equipment": "Bodyweight", "group": "Back", "muscles": ["Lats", "Biceps", "Upper Back"], "pattern": "vertical-pull", "variationOf": "Pull-up",
+      "needs": ["Pull-up Bar"],
+      "alternatives": ["Close-Grip Lat Pulldown", "Lat Pulldown", "Assisted Pull-up"],
+      "cues": [
+        "Hands shoulder-width, palms toward you",
+        "Pull until your chin clears the bar",
+        "Lower all the way; no half reps"
+      ]
+    },
+    {
+      "name": "Assisted Pull-up", "equipment": "Machine", "group": "Back", "muscles": ["Lats", "Upper Back", "Biceps"], "pattern": "vertical-pull", "variationOf": "Pull-up",
+      "needs": ["Assisted Pull-up Machine"], "load": "assisted",
+      "alternatives": ["Lat Pulldown", "Pull-up", "Close-Grip Lat Pulldown"],
+      "cues": [
+        "Kneel or stand on the pad, hands outside shoulder-width",
+        "Pull your chest up to the handles, elbows down",
+        "Lower to a full stretch under control"
+      ]
+    },
+
+    {
+      "name": "Dip", "equipment": "Bodyweight", "group": "Chest", "muscles": ["Chest", "Triceps", "Front Delts"],
+      "needs": ["Dip Bars"],
+      "alternatives": ["Assisted Dip", "Close-Grip Bench Press", "Decline Bench Press"],
+      "cues": [
+        "Start locked out at the top, shoulders down",
+        "Lean a little forward and lower until your shoulders pass your elbows",
+        "Press back up to lockout"
+      ]
+    },
+    {
+      "name": "Assisted Dip", "equipment": "Machine", "group": "Chest", "muscles": ["Chest", "Triceps", "Front Delts"], "variationOf": "Dip",
+      "needs": ["Assisted Pull-up Machine"], "load": "assisted",
+      "alternatives": ["Dip", "Machine Chest Press", "Close-Grip Bench Press"],
+      "cues": [
+        "Kneel on the pad, shoulders down and back",
+        "Lower until your upper arms are about level with the floor",
+        "Press back up to lockout"
+      ]
+    },
+
+    {
+      "name": "Lat Pulldown", "equipment": "Cable", "group": "Back", "muscles": ["Lats", "Upper Back", "Biceps"], "pattern": "vertical-pull",
+      "needs": ["Lat Pulldown"],
+      "alternatives": ["Pull-up", "Assisted Pull-up", "Straight-Arm Pulldown"],
+      "cues": [
+        "Thighs under the pads, grip just outside shoulder-width",
+        "Pull the bar to your upper chest, elbows down and back",
+        "Let the bar rise to a full stretch"
+      ]
+    },
+    {
+      "name": "Close-Grip Lat Pulldown", "equipment": "Cable", "group": "Back", "muscles": ["Lats", "Biceps", "Upper Back"], "pattern": "vertical-pull", "variationOf": "Lat Pulldown",
+      "needs": ["Lat Pulldown"],
+      "alternatives": ["Chin-up", "Assisted Pull-up", "Seated Row"],
+      "cues": [
+        "Use a close, neutral-grip handle",
+        "Lean back slightly and pull to your chest",
+        "Drive your elbows down to your sides"
+      ]
+    },
+
+    {
+      "name": "Seated Row", "equipment": "Cable", "group": "Back", "muscles": ["Upper Back", "Lats", "Rear Delts"], "pattern": "horizontal-pull",
+      "needs": ["Cable Row"],
+      "alternatives": ["Chest-Supported Row", "Dumbbell Row", "Barbell Row"],
+      "cues": [
+        "Sit tall with a slight bend in your knees",
+        "Pull the handle to your belly, elbows close",
+        "Reach forward at the end without rounding your back"
+      ]
+    },
+    {
+      "name": "Inverted Row", "equipment": "Bodyweight", "group": "Back", "muscles": ["Upper Back", "Lats", "Biceps"], "pattern": "horizontal-pull",
+      "needs": ["Barbell", "Rack"],
+      "alternatives": ["Seated Row", "Dumbbell Row", "Chest-Supported Row"],
+      "cues": [
+        "Bar set at about hip height, body straight under it",
+        "Pull your chest to the bar",
+        "Keep your hips up; your heels are the pivot"
+      ]
+    },
+
+    {
+      "name": "Straight-Arm Pulldown", "equipment": "Cable", "group": "Back", "muscles": ["Lats"], "pattern": "pullover",
+      "needs": ["Cable Station"],
+      "alternatives": ["Dumbbell Pullover", "Lat Pulldown"],
+      "cues": [
+        "Arms long, with a slight bend in the elbows",
+        "Sweep the bar down to your thighs with your lats",
+        "Hinge a little forward and keep your arms straight"
+      ]
+    },
+    {
+      "name": "Dumbbell Pullover", "equipment": "Dumbbell", "group": "Back", "muscles": ["Lats", "Chest"], "pattern": "pullover",
+      "needs": ["Dumbbells", "Bench"], "load": "total",
+      "alternatives": ["Straight-Arm Pulldown", "Lat Pulldown"],
+      "cues": [
+        "Hold one dumbbell over your chest with both hands",
+        "Lower it behind your head, elbows slightly bent",
+        "Pull it back over your chest"
+      ]
+    },
+
+    {
+      "name": "Shrug", "equipment": "Bar", "group": "Back", "muscles": ["Upper Back"], "pattern": "shrug",
+      "needs": ["Barbell"],
+      "alternatives": ["Dumbbell Shrug"],
+      "cues": [
+        "Shrug straight up toward your ears",
+        "Pause at the top; don’t roll your shoulders",
+        "Lower to a full stretch"
+      ]
+    },
+    {
+      "name": "Dumbbell Shrug", "equipment": "Dumbbell", "group": "Back", "muscles": ["Upper Back"], "pattern": "shrug", "variationOf": "Shrug",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Shrug"],
+      "cues": [
+        "Dumbbells at your sides, arms long",
+        "Shrug straight up and pause",
+        "Lower slowly to a full stretch"
+      ]
+    },
+
+    {
+      "name": "Cable Fly", "equipment": "Cable", "group": "Chest", "muscles": ["Chest", "Front Delts"], "pattern": "fly",
+      "needs": ["Cable Station"], "load": "per-hand",
+      "alternatives": ["Pec Deck", "Dumbbell Fly"],
+      "cues": [
+        "Pulleys at about shoulder height, one step forward",
+        "Keep a slight bend in your elbows that doesn’t change",
+        "Bring your hands together in front of your chest"
+      ]
+    },
+    {
+      "name": "Dumbbell Fly", "equipment": "Dumbbell", "group": "Chest", "muscles": ["Chest", "Front Delts"], "pattern": "fly", "variationOf": "Cable Fly",
+      "needs": ["Dumbbells", "Bench"],
+      "alternatives": ["Cable Fly", "Pec Deck"],
+      "cues": [
+        "Dumbbells over your chest, palms facing each other",
+        "Open your arms wide with a fixed slight bend in the elbows",
+        "Stop at a deep stretch and bring them back together"
+      ]
+    },
+    {
+      "name": "Pec Deck", "equipment": "Machine", "group": "Chest", "muscles": ["Chest"], "pattern": "fly", "variationOf": "Cable Fly",
+      "needs": ["Pec Deck"],
+      "alternatives": ["Cable Fly", "Dumbbell Fly"],
+      "cues": [
+        "Set the seat so the handles are at chest height",
+        "Keep your shoulders back against the pad",
+        "Squeeze the handles together and return slowly"
+      ]
+    },
+
+    {
+      "name": "Triceps Pushdown", "equipment": "Cable", "group": "Arms", "muscles": ["Triceps"], "pattern": "triceps-extension",
+      "needs": ["Cable Station"],
+      "alternatives": ["Rope Pushdown", "Skull Crusher", "Dip"],
+      "cues": [
+        "Elbows pinned to your sides",
+        "Push the bar down to full lockout",
+        "Let it rise only until your forearms pass level"
+      ]
+    },
+    {
+      "name": "Rope Pushdown", "equipment": "Cable", "group": "Arms", "muscles": ["Triceps"], "pattern": "triceps-extension", "variationOf": "Triceps Pushdown",
+      "needs": ["Cable Station"],
+      "alternatives": ["Triceps Pushdown", "Triceps Kickback", "Skull Crusher"],
+      "cues": [
+        "Elbows pinned to your sides",
+        "Push down and pull the rope apart at the bottom",
+        "Control it back up"
+      ]
+    },
+    {
+      "name": "Overhead Triceps Extension", "equipment": "Cable", "group": "Arms", "muscles": ["Triceps"], "pattern": "triceps-extension",
+      "needs": ["Cable Station"],
+      "alternatives": ["Dumbbell Overhead Triceps Extension", "Skull Crusher", "Rope Pushdown"],
+      "cues": [
+        "Face away from the pulley, rope behind your head",
+        "Keep your elbows pointing forward",
+        "Extend until your arms are straight"
+      ]
+    },
+    {
+      "name": "Dumbbell Overhead Triceps Extension", "equipment": "Dumbbell", "group": "Arms", "muscles": ["Triceps"], "pattern": "triceps-extension", "variationOf": "Overhead Triceps Extension",
+      "needs": ["Dumbbells"], "load": "total",
+      "alternatives": ["Overhead Triceps Extension", "Skull Crusher"],
+      "cues": [
+        "Hold one dumbbell overhead with both hands",
+        "Lower it behind your head, elbows pointing up",
+        "Extend back up without flaring your elbows"
+      ]
+    },
+    {
+      "name": "Skull Crusher", "equipment": "Bar", "group": "Arms", "muscles": ["Triceps"], "pattern": "triceps-extension",
+      "needs": ["EZ Bar", "Bench"],
+      "alternatives": ["Dumbbell Overhead Triceps Extension", "Triceps Pushdown", "Close-Grip Bench Press"],
+      "cues": [
+        "Lie back with the bar over your shoulders",
+        "Lower toward your forehead, bending only at the elbows",
+        "Extend back up, elbows pointing at the ceiling"
+      ]
+    },
+    {
+      "name": "Triceps Kickback", "equipment": "Dumbbell", "group": "Arms", "muscles": ["Triceps"], "pattern": "triceps-extension",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Rope Pushdown", "Triceps Pushdown"],
+      "cues": [
+        "Hinge forward, upper arm level with the floor",
+        "Straighten your elbow all the way",
+        "Keep your upper arm still"
+      ]
+    },
+
+    {
+      "name": "Leg Press", "equipment": "Machine", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat",
+      "needs": ["Leg Press"],
+      "alternatives": ["Hack Squat", "Squat", "Bulgarian Split Squat"],
+      "cues": [
+        "Feet shoulder-width, in the middle of the platform",
+        "Lower until your knees near your chest, lower back on the pad",
+        "Press through the whole foot; don’t snap your knees straight"
+      ]
+    },
+    {
+      "name": "Bulgarian Split Squat", "equipment": "Dumbbell", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat",
+      "needs": ["Dumbbells", "Bench"], "perSide": true,
+      "alternatives": ["Lunge", "Step-up", "Leg Press"],
+      "cues": [
+        "Back foot on the bench, front foot far enough forward",
+        "Drop your back knee straight down",
+        "Drive up through your front heel"
+      ]
+    },
+    {
+      "name": "Lunge", "equipment": "Dumbbell", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat",
+      "needs": ["Dumbbells"], "perSide": true,
+      "alternatives": ["Bulgarian Split Squat", "Walking Lunge", "Step-up"],
+      "cues": [
+        "Step far enough that your front shin stays near vertical",
+        "Lower your back knee toward the floor",
+        "Push back up through your front foot"
+      ]
+    },
+    {
+      "name": "Walking Lunge", "equipment": "Dumbbell", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat", "variationOf": "Lunge",
+      "needs": ["Dumbbells"], "perSide": true,
+      "alternatives": ["Lunge", "Bulgarian Split Squat", "Step-up"],
+      "cues": [
+        "Long steps, torso upright",
+        "Back knee down to just above the floor",
+        "Count the reps on each leg"
+      ]
+    },
+    {
+      "name": "Step-up", "equipment": "Dumbbell", "group": "Quads", "muscles": ["Quads", "Glutes"], "pattern": "squat",
+      "needs": ["Dumbbells", "Bench"], "perSide": true,
+      "alternatives": ["Bulgarian Split Squat", "Lunge", "Leg Press"],
+      "cues": [
+        "Whole foot on the bench or box",
+        "Drive up through that heel, not off the back foot",
+        "Step down under control"
+      ]
+    },
+    {
+      "name": "Leg Extension", "equipment": "Machine", "group": "Quads", "muscles": ["Quads"], "pattern": "leg-extension",
+      "needs": ["Leg Extension"],
+      "alternatives": ["Leg Press", "Hack Squat", "Bulgarian Split Squat"],
+      "cues": [
+        "Line your knees up with the machine’s pivot",
+        "Straighten fully and squeeze at the top",
+        "Lower slowly"
+      ]
+    },
+
+    {
+      "name": "Leg Curl", "equipment": "Machine", "group": "Posterior", "muscles": ["Hamstrings"], "pattern": "leg-curl",
+      "needs": ["Leg Curl"],
+      "alternatives": ["Nordic Curl", "Romanian Deadlift", "Dumbbell Romanian Deadlift"],
+      "cues": [
+        "Line your knees up with the machine’s pivot",
+        "Curl all the way, squeeze, then lower slowly",
+        "Keep your hips down on the pad"
+      ]
+    },
+    {
+      "name": "Seated Leg Curl", "equipment": "Machine", "group": "Posterior", "muscles": ["Hamstrings"], "pattern": "leg-curl", "variationOf": "Leg Curl",
+      "needs": ["Leg Curl"],
+      "alternatives": ["Lying Leg Curl", "Nordic Curl", "Romanian Deadlift"],
+      "cues": [
+        "Lap pad snug on your thighs",
+        "Curl your heels down and under",
+        "Return slowly to a full stretch"
+      ]
+    },
+    {
+      "name": "Lying Leg Curl", "equipment": "Machine", "group": "Posterior", "muscles": ["Hamstrings"], "pattern": "leg-curl", "variationOf": "Leg Curl",
+      "needs": ["Leg Curl"],
+      "alternatives": ["Seated Leg Curl", "Nordic Curl", "Romanian Deadlift"],
+      "cues": [
+        "Pad just above your heels",
+        "Keep your hips pressed into the bench",
+        "Curl up fully and lower under control"
+      ]
+    },
+    {
+      "name": "Nordic Curl", "equipment": "Bodyweight", "group": "Posterior", "muscles": ["Hamstrings"], "pattern": "leg-curl", "variationOf": "Leg Curl",
+      "needs": [],
+      "alternatives": ["Leg Curl", "Romanian Deadlift", "Good Morning"],
+      "cues": [
+        "Anchor your heels under something solid",
+        "Lower yourself forward as slowly as you can, hips straight",
+        "Catch yourself with your hands and pull back up"
+      ]
+    },
+
+    {
+      "name": "Calf Raise", "equipment": "Machine", "group": "Calves", "muscles": ["Calves"], "pattern": "calf-raise",
+      "needs": ["Standing Calf Machine"],
+      "alternatives": ["Leg Press Calf Raise", "Single-Leg Calf Raise", "Seated Calf Raise"],
+      "cues": [
+        "Balls of your feet on the edge, heels free",
+        "Lower to a deep stretch and pause",
+        "Rise as high as you can"
+      ]
+    },
+    {
+      "name": "Seated Calf Raise", "equipment": "Machine", "group": "Calves", "muscles": ["Calves"], "pattern": "calf-raise", "variationOf": "Calf Raise",
+      "needs": ["Seated Calf Machine"],
+      "alternatives": ["Calf Raise", "Leg Press Calf Raise", "Single-Leg Calf Raise"],
+      "cues": [
+        "Pad snug on your lower thighs",
+        "Pause at a full stretch at the bottom",
+        "Drive up as high as you can"
+      ]
+    },
+    {
+      "name": "Single-Leg Calf Raise", "equipment": "Bodyweight", "group": "Calves", "muscles": ["Calves"], "pattern": "calf-raise", "variationOf": "Calf Raise",
+      "needs": [], "perSide": true,
+      "alternatives": ["Calf Raise", "Leg Press Calf Raise"],
+      "cues": [
+        "One foot on a step, holding on for balance",
+        "Lower your heel below the step",
+        "Rise all the way up"
+      ]
+    },
+    {
+      "name": "Leg Press Calf Raise", "equipment": "Machine", "group": "Calves", "muscles": ["Calves"], "pattern": "calf-raise", "variationOf": "Calf Raise",
+      "needs": ["Leg Press"],
+      "alternatives": ["Calf Raise", "Seated Calf Raise", "Single-Leg Calf Raise"],
+      "cues": [
+        "Balls of your feet on the bottom edge of the platform",
+        "Knees straight but not locked",
+        "Full stretch, then press as far as you can"
+      ]
+    },
+
+    {
+      "name": "Lateral Raise", "equipment": "Dumbbell", "group": "Shoulders", "muscles": ["Side Delts"], "pattern": "lateral-raise",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Cable Lateral Raise", "Machine Lateral Raise", "Upright Row"],
+      "cues": [
+        "Slight bend in the elbows, leaning a touch forward",
+        "Raise out to the sides until your arms are level with your shoulders",
+        "Lead with your elbows and lower slowly"
+      ]
+    },
+    {
+      "name": "Cable Lateral Raise", "equipment": "Cable", "group": "Shoulders", "muscles": ["Side Delts"], "pattern": "lateral-raise", "variationOf": "Lateral Raise",
+      "needs": ["Cable Station"], "perSide": true,
+      "alternatives": ["Lateral Raise", "Machine Lateral Raise"],
+      "cues": [
+        "Low pulley, handle in the hand farther from it",
+        "Raise out to the side to shoulder height",
+        "Keep tension at the bottom; don’t let the stack rest"
+      ]
+    },
+    {
+      "name": "Machine Lateral Raise", "equipment": "Machine", "group": "Shoulders", "muscles": ["Side Delts"], "pattern": "lateral-raise", "variationOf": "Lateral Raise",
+      "needs": ["Lateral Raise Machine"],
+      "alternatives": ["Lateral Raise", "Cable Lateral Raise"],
+      "cues": [
+        "Line your shoulders up with the machine’s pivot",
+        "Push out with your elbows, not your hands",
+        "Lower slowly"
+      ]
+    },
+
+    {
+      "name": "Front Raise", "equipment": "Dumbbell", "group": "Shoulders", "muscles": ["Front Delts"], "pattern": "front-raise",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Arnold Press", "Dumbbell Shoulder Press"],
+      "cues": [
+        "Dumbbells in front of your thighs",
+        "Raise in front to shoulder height, slight bend in the elbows",
+        "No swinging; lower slowly"
+      ]
+    },
+    {
+      "name": "Upright Row", "equipment": "Bar", "group": "Shoulders", "muscles": ["Side Delts", "Upper Back", "Front Delts"], "pattern": "upright-row",
+      "needs": ["Barbell"],
+      "alternatives": ["Lateral Raise", "Cable Lateral Raise", "Face Pull"],
+      "cues": [
+        "Grip about shoulder-width or a little wider",
+        "Pull the bar up close to your body, elbows leading",
+        "Stop at about chest height"
+      ]
+    },
+
+    {
+      "name": "Face Pull", "equipment": "Cable", "group": "Shoulders", "muscles": ["Rear Delts", "Upper Back"], "pattern": "rear-delt",
+      "needs": ["Cable Station"],
+      "alternatives": ["Reverse Pec Deck", "Rear Delt Fly", "Cable Rear Delt Fly"],
+      "cues": [
+        "Rope at face height, thumbs toward you",
+        "Pull toward your forehead, pulling the rope apart",
+        "Finish with your hands beside your ears"
+      ]
+    },
+    {
+      "name": "Rear Delt Fly", "equipment": "Dumbbell", "group": "Shoulders", "muscles": ["Rear Delts", "Upper Back"], "pattern": "rear-delt",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Reverse Pec Deck", "Cable Rear Delt Fly", "Face Pull"],
+      "cues": [
+        "Hinge forward with a flat back",
+        "Raise the dumbbells out wide with a slight bend in the elbows",
+        "Lead with the elbows; don’t shrug"
+      ]
+    },
+    {
+      "name": "Reverse Pec Deck", "equipment": "Machine", "group": "Shoulders", "muscles": ["Rear Delts", "Upper Back"], "pattern": "rear-delt", "variationOf": "Rear Delt Fly",
+      "needs": ["Pec Deck"],
+      "alternatives": ["Rear Delt Fly", "Cable Rear Delt Fly", "Face Pull"],
+      "cues": [
+        "Face the pad, handles at shoulder height",
+        "Sweep your arms back in an arc",
+        "Squeeze, then return slowly"
+      ]
+    },
+    {
+      "name": "Cable Rear Delt Fly", "equipment": "Cable", "group": "Shoulders", "muscles": ["Rear Delts", "Upper Back"], "pattern": "rear-delt", "variationOf": "Rear Delt Fly",
+      "needs": ["Cable Station"], "load": "per-hand",
+      "alternatives": ["Reverse Pec Deck", "Rear Delt Fly", "Face Pull"],
+      "cues": [
+        "Cross the cables: the left one in your right hand",
+        "Pull out and back at shoulder height",
+        "Keep a fixed slight bend in your elbows"
+      ]
+    },
+
+    {
+      "name": "Bicep Curl", "equipment": "Dumbbell", "group": "Arms", "muscles": ["Biceps", "Forearms"], "pattern": "curl",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Cable Curl", "Barbell Curl", "Hammer Curl"],
+      "cues": [
+        "Elbows at your sides, palms forward",
+        "Curl up without swinging",
+        "Lower all the way down"
+      ]
+    },
+    {
+      "name": "Preacher Curl", "equipment": "Bar", "group": "Arms", "muscles": ["Biceps"], "pattern": "curl", "variationOf": "Bicep Curl",
+      "needs": ["EZ Bar", "Preacher Bench"],
+      "alternatives": ["Concentration Curl", "Cable Curl", "EZ-Bar Curl"],
+      "cues": [
+        "Armpits snug against the top of the pad",
+        "Lower to almost straight arms",
+        "Curl up without lifting your elbows off the pad"
+      ]
+    },
+    {
+      "name": "Reverse-Grip Curl", "equipment": "Bar", "group": "Arms", "muscles": ["Forearms", "Biceps"], "pattern": "curl", "variationOf": "Bicep Curl",
+      "needs": ["Barbell"],
+      "alternatives": ["Hammer Curl", "Wrist Curl"],
+      "cues": [
+        "Overhand grip, shoulder-width",
+        "Elbows at your sides, curl up",
+        "Keep your wrists straight"
+      ]
+    },
+    {
+      "name": "Hammer Curl", "equipment": "Dumbbell", "group": "Arms", "muscles": ["Biceps", "Forearms"], "pattern": "curl", "variationOf": "Bicep Curl",
+      "needs": ["Dumbbells"],
+      "alternatives": ["Reverse-Grip Curl", "Bicep Curl", "Cable Curl"],
+      "cues": [
+        "Palms facing each other the whole way",
+        "Curl up with your elbows still",
+        "Lower all the way"
+      ]
+    },
+    {
+      "name": "Cable Curl", "equipment": "Cable", "group": "Arms", "muscles": ["Biceps"], "pattern": "curl", "variationOf": "Bicep Curl",
+      "needs": ["Cable Station"],
+      "alternatives": ["Bicep Curl", "Barbell Curl", "EZ-Bar Curl"],
+      "cues": [
+        "Low pulley, straight or EZ handle",
+        "Elbows at your sides",
+        "Squeeze at the top and lower under tension"
+      ]
+    },
+    {
+      "name": "Barbell Curl", "equipment": "Bar", "group": "Arms", "muscles": ["Biceps", "Forearms"], "pattern": "curl", "variationOf": "Bicep Curl",
+      "needs": ["Barbell"],
+      "alternatives": ["EZ-Bar Curl", "Bicep Curl", "Cable Curl"],
+      "cues": [
+        "Shoulder-width underhand grip",
+        "Curl without leaning back",
+        "Lower to straight arms"
+      ]
+    },
+    {
+      "name": "EZ-Bar Curl", "equipment": "Bar", "group": "Arms", "muscles": ["Biceps", "Forearms"], "pattern": "curl", "variationOf": "Bicep Curl",
+      "needs": ["EZ Bar"],
+      "alternatives": ["Barbell Curl", "Cable Curl", "Bicep Curl"],
+      "cues": [
+        "Hands on the angled grips",
+        "Elbows at your sides",
+        "Curl up and lower slowly"
+      ]
+    },
+    {
+      "name": "Incline Dumbbell Curl", "equipment": "Dumbbell", "group": "Arms", "muscles": ["Biceps"], "pattern": "curl", "variationOf": "Bicep Curl",
+      "needs": ["Dumbbells", "Incline Bench"],
+      "alternatives": ["Bicep Curl", "Cable Curl", "Preacher Curl"],
+      "cues": [
+        "Bench at about 45 degrees, arms hanging straight down",
+        "Curl up without bringing your elbows forward",
+        "Lower to a full stretch"
+      ]
+    },
+    {
+      "name": "Concentration Curl", "equipment": "Dumbbell", "group": "Arms", "muscles": ["Biceps"], "pattern": "curl", "variationOf": "Bicep Curl",
+      "needs": ["Dumbbells", "Bench"], "load": "total", "perSide": true,
+      "alternatives": ["Preacher Curl", "Cable Curl", "Bicep Curl"],
+      "cues": [
+        "Seated, elbow braced against your inner thigh",
+        "Curl up and squeeze",
+        "Lower to a full stretch"
+      ]
+    },
+
+    {
+      "name": "Wrist Curl", "equipment": "Dumbbell", "group": "Arms", "muscles": ["Forearms"], "pattern": "wrist-curl",
+      "needs": ["Dumbbells", "Bench"],
+      "alternatives": ["Reverse-Grip Curl", "Hammer Curl"],
+      "cues": [
+        "Forearms on a bench, wrists over the edge",
+        "Let the dumbbells roll down to your fingertips",
+        "Curl your wrists up as far as they go"
+      ]
+    },
+
+    {
+      "name": "Crunch", "equipment": "Bodyweight", "group": "Core", "muscles": ["Abs"], "pattern": "crunch",
+      "needs": [],
+      "alternatives": ["Cable Crunch", "Machine Crunch", "Hanging Knee Raise"],
+      "cues": [
+        "Knees bent, hands by your temples",
+        "Curl your ribs toward your hips",
+        "Lower slowly; don’t pull on your neck"
+      ]
+    },
+    {
+      "name": "Cable Crunch", "equipment": "Cable", "group": "Core", "muscles": ["Abs"], "pattern": "crunch", "variationOf": "Crunch",
+      "needs": ["Cable Station"],
+      "alternatives": ["Machine Crunch", "Crunch", "Hanging Leg Raise"],
+      "cues": [
+        "Kneel facing a high pulley, rope beside your head",
+        "Curl your elbows toward your knees",
+        "Keep your hips still; the movement is in your spine"
+      ]
+    },
+    {
+      "name": "Machine Crunch", "equipment": "Machine", "group": "Core", "muscles": ["Abs"], "pattern": "crunch", "variationOf": "Crunch",
+      "needs": ["Ab Machine"],
+      "alternatives": ["Cable Crunch", "Crunch", "Hanging Knee Raise"],
+      "cues": [
+        "Set the seat so you can curl through your spine",
+        "Crunch by bringing your ribs toward your hips",
+        "Return slowly"
+      ]
+    },
+
+    {
+      "name": "Hanging Leg Raise", "equipment": "Bodyweight", "group": "Core", "muscles": ["Abs"], "pattern": "leg-raise",
+      "needs": ["Pull-up Bar"],
+      "alternatives": ["Hanging Knee Raise", "Ab Wheel Rollout", "Cable Crunch"],
+      "cues": [
+        "Hang from the bar with your shoulders engaged",
+        "Raise your legs by curling your pelvis up",
+        "Lower without swinging"
+      ]
+    },
+    {
+      "name": "Hanging Knee Raise", "equipment": "Bodyweight", "group": "Core", "muscles": ["Abs"], "pattern": "leg-raise", "variationOf": "Hanging Leg Raise",
+      "needs": ["Pull-up Bar"],
+      "alternatives": ["Hanging Leg Raise", "Crunch", "Cable Crunch"],
+      "cues": [
+        "Hang from the bar with your shoulders engaged",
+        "Bring your knees toward your chest, curling your pelvis",
+        "Lower without swinging"
+      ]
+    },
+    {
+      "name": "Ab Wheel Rollout", "equipment": "Bodyweight", "group": "Core", "muscles": ["Abs"], "pattern": "rollout",
+      "needs": ["Ab Wheel"],
+      "alternatives": ["Hanging Leg Raise", "Cable Crunch", "Crunch"],
+      "cues": [
+        "Start on your knees, wheel under your shoulders",
+        "Roll out as far as you can keep your back flat",
+        "Pull back with your abs, not your hips"
+      ]
+    }
+  ]
+}

@@ -16,8 +16,8 @@ import {
     targetsFor,
     workingSetCount,
 } from '../lib/block';
-import { isWarmUpRpe, kg, num, rpeNote, tankLabel } from '../lib/format';
-import { equipmentFor } from '../lib/library';
+import { isWarmUpRpe, kg, num, rpeNote, setText, tankLabel, weightLabel } from '../lib/format';
+import { equipmentFor, findExercise, loadOf } from '../lib/library';
 import {
     MAX_REPS,
     MAX_WEIGHT_KG,
@@ -195,6 +195,13 @@ interface SessionScreenProps {
      * re-sort the next sync happens to overwrite.
      */
     onReorderEntry: (from: number, to: number) => void;
+
+    /**
+     * Opens an exercise's page — what it needs, how to do it, last time and
+     * best, and its swaps. The page is the app's, not this screen's, because
+     * the day sheet opens the same one.
+     */
+    onAbout: (exerciseName: string) => void;
     onFinish: () => void;
     onBack: () => void;
 }
@@ -255,6 +262,7 @@ export function SessionScreen({
     onSwapEntry,
     onRemoveEntry,
     onReorderEntry,
+    onAbout,
     onFinish,
     onBack,
 }: SessionScreenProps) {
@@ -647,6 +655,13 @@ export function SessionScreen({
                     const setLabels = setLabelsOf(entry.sets);
                     const away = swappedAway(workout.entries, entryIndex);
 
+                    // What the number on a set means for this exercise — one
+                    // dumbbell's weight, what is added to the body — which is
+                    // what the weight stepper and every set row say.
+                    const described = findExercise(library, entry.exerciseName);
+                    const load = loadOf(described);
+                    const perSide = described?.perSide === true;
+
                     // Named only when it says something: an entry swapped back
                     // to its own original is standing in for itself.
                     const standsInFor = entry.swappedFrom !== undefined
@@ -774,13 +789,13 @@ export function SessionScreen({
                                                         setArmed(null);
                                                         setEditing({ entryIndex, setIndex });
                                                     }}
-                                                    aria-label={`Edit ${setName}: ${num(set.weightKg)} kg × ${num(set.reps)}`}
+                                                    aria-label={`Edit ${setName}: ${setText(set, load, perSide)}`}
                                                 >
                                                     <span className="set__no">
                                                         {setLabels[setIndex]}
                                                     </span>
                                                     <span className="set__main">
-                                                        {num(set.weightKg)} kg × {num(set.reps)}
+                                                        {setText(set, load, perSide)}
                                                     </span>
                                                     <span
                                                         className={set.rpe === null
@@ -829,7 +844,7 @@ export function SessionScreen({
                                 <div className="logger">
                                     <div className="stepper-row" style={{ marginTop: 0 }}>
                                         <Stepper
-                                            label="WEIGHT KG"
+                                            label={weightLabel(load)}
                                             value={num(values.weightKg)}
                                             onDecrease={() => adjust(entryIndex, {
                                                 weightKg: Math.max(
@@ -850,7 +865,7 @@ export function SessionScreen({
                                             })}
                                         />
                                         <Stepper
-                                            label="REPS"
+                                            label={perSide ? 'REPS PER SIDE' : 'REPS'}
                                             value={num(values.reps)}
                                             onDecrease={() => adjust(entryIndex, {
                                                 reps: Math.max(1, values.reps - REP_STEP),
@@ -924,6 +939,18 @@ export function SessionScreen({
                                                     ? `Log same again (${num(values.weightKg)}×${num(values.reps)})`
                                                     : `Log set (${num(values.weightKg)}×${num(values.reps)})`}
                                     </button>
+
+                                    {/* Under the log button rather than beside
+                                        it: the page is for between sets, and
+                                        the button is the one thing here that
+                                        must not move or be mistaken. */}
+                                    <button
+                                        type="button"
+                                        className="logger__about"
+                                        onClick={() => onAbout(entry.exerciseName)}
+                                    >
+                                        How to, last time, best and swaps ›
+                                    </button>
                                 </div>
                             ) : null}
                         </article>
@@ -975,6 +1002,8 @@ export function SessionScreen({
                         ? 'Warm-up'
                         : `Set ${setLabelsOf(editingEntry.sets)[editing.setIndex] ?? editing.setIndex + 1}`}
                     set={editingSet}
+                    load={loadOf(findExercise(library, editingEntry.exerciseName))}
+                    perSide={findExercise(library, editingEntry.exerciseName)?.perSide === true}
                     onSave={(set) => {
                         setEditing(null);
                         onEditSet(editing.entryIndex, editing.setIndex, set);

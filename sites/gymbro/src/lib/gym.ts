@@ -27,7 +27,23 @@ export { GymApi, messageOf } from '@gym/lib/api';
 
 export { type AuthErrorDetail } from '@gym/lib/errors';
 
-export { equipmentFor, foldName, searchMatch, withCustom } from '@gym/lib/library';
+export {
+    alternativesFor,
+    canDoAt,
+    equipmentFor,
+    findExercise,
+    foldName,
+    kitGroupsFor,
+    kitOf,
+    loadOf,
+    missingAt,
+    OWN_KIT,
+    searchMatch,
+    withCustom,
+    type Alternatives,
+} from '@gym/lib/library';
+
+export { isBetter, NO_RECORD, recordOf, type ExerciseRecord } from '@gym/lib/records';
 
 export { useAuth } from '@gym/hooks/useAuth';
 
@@ -41,6 +57,20 @@ export {
 } from '@gym/hooks/useCustomExercises';
 
 export { useFavorites, type FavoritesState } from '@gym/hooks/useFavorites';
+
+export {
+    MAX_GYM_NAME,
+    MAX_GYMS,
+    MAX_KIT_PER_GYM,
+    useGyms,
+    type GymsState,
+} from '@gym/hooks/useGyms';
+
+export {
+    MAX_SWAPS_PER_EXERCISE,
+    useSwaps,
+    type SwapsState,
+} from '@gym/hooks/useSwaps';
 
 export { useTemplates, type TemplatesState } from '@gym/hooks/useTemplates';
 
@@ -74,12 +104,16 @@ export {
 export {
     isWarmUpRpe,
     kg,
+    loadSentence,
     localDate,
     num,
+    repsText,
     rpeLabel,
     sessionDate,
     sessionDateLabel,
     sessionOrdinal,
+    setText,
+    weightText,
 } from '@gym/lib/format';
 
 export type {
@@ -91,12 +125,17 @@ export type {
     DayTemplate,
     Experience,
     ExerciseLibrary,
+    KitGroup,
+    LibraryExercise,
     LifterProfile,
+    Load,
     MesocycleSummary,
     PlannedExercise,
+    SavedGym,
     SessionDetail,
     SessionEntry,
     SessionStatus,
     SessionSummary,
+    SwapPreference,
     WorkSet,
 } from '@gym/lib/types';

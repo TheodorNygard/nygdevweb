@@ -23,6 +23,10 @@
         "erasableSyntaxOnly": true,
         "verbatimModuleSyntax": true,
         "isolatedModules": true,
+
+        // The bundled copy of the exercise library is a JSON import; see the
+        // fallback in `src/lib/library.ts`.
+        "resolveJsonModule": true,
         "skipLibCheck": true
     },
     "include": ["src"]

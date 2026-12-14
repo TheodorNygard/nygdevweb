@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { Banner } from './components/Banner';
 import { BlockSheet } from './components/BlockSheet';
 import { DaySheet } from './components/DaySheet';
 import { ExercisePicker } from './components/ExercisePicker';
+import { ExerciseSheet } from './components/ExerciseSheet';
 import { FinishSheet } from './components/FinishSheet';
 import { FreeSessionSheet } from './components/FreeSessionSheet';
 import { SignInGate } from './components/SignInGate';
@@ -13,12 +14,14 @@ import { useAuth } from './hooks/useAuth';
 import { useBlock } from './hooks/useBlock';
 import { useBlocks } from './hooks/useBlocks';
 import { useCustomExercises } from './hooks/useCustomExercises';
-import { FavoritesContext, useFavorites } from './hooks/useFavorites';
+import { FavoritesContext, useFavorites, type FavoritesState } from './hooks/useFavorites';
+import { GymsContext, useGyms, type GymsState } from './hooks/useGyms';
 import { useHistory } from './hooks/useHistory';
 import { useLastSets } from './hooks/useLastSets';
 import { useLibrary } from './hooks/useLibrary';
-import { useRecentSessions } from './hooks/useRecentSessions';
+import { RECENT_DAYS, useRecentSessions } from './hooks/useRecentSessions';
 import { useSession } from './hooks/useSession';
+import { SwapsContext, useSwaps, type SwapsState } from './hooks/useSwaps';
 import { useTemplates } from './hooks/useTemplates';
 import { useTheme } from './hooks/useTheme';
 import { useUpdateCheck } from './hooks/useUpdateCheck';
@@ -102,6 +105,27 @@ interface OpenDay {
     block: MesocycleSummary | null;
 }
 
+/**
+ * The three lists every exercise picker and exercise page reads — the stars,
+ * the user's own swaps and the saved gyms — handed down through context, for
+ * the reason `FavoritesContext` gives: the pickers open from screens that have
+ * no use for the lists themselves.
+ */
+function ExerciseContexts({ favorites, swaps, gyms, children }: {
+    favorites: FavoritesState;
+    swaps: SwapsState;
+    gyms: GymsState;
+    children: ReactNode;
+}) {
+    return (
+        <FavoritesContext.Provider value={favorites}>
+            <SwapsContext.Provider value={swaps}>
+                <GymsContext.Provider value={gyms}>{children}</GymsContext.Provider>
+            </SwapsContext.Provider>
+        </FavoritesContext.Provider>
+    );
+}
+
 export function App() {
     const auth = useAuth();
 
@@ -154,6 +178,11 @@ export function App() {
     // context; see `FavoritesContext`. Submitting a workout reloads the block,
     // which is what brings the new recent list in.
     const favorites = useFavorites(api, block.block?.favorites, block.block?.recent);
+
+    // The user's own swaps and saved gyms come off the same read, and reach
+    // the pickers and the exercise page the same way.
+    const swaps = useSwaps(api, block.block?.swaps);
+    const gyms = useGyms(api, block.block?.gyms);
     const session = useSession(api);
     const shippedLibrary = useLibrary();
 
@@ -179,6 +208,10 @@ export function App() {
     // sheet is the step before Start, and opening one is what asks for the
     // recent workouts the logger reads last time from.
     const [openDay, setOpenDay] = useState<OpenDay | null>(null);
+
+    // The exercise whose page is open, from a day sheet or the logger. It
+    // reads last time and best off the recent workouts, so it asks for them.
+    const [about, setAbout] = useState<string | null>(null);
 
     // The saved and built-in day plans the Plan tab drops into a day. Its own
     // errors stay inside its sheet rather than joining the banner chain below:
@@ -208,6 +241,7 @@ export function App() {
         || opened.history
         || startingFree
         || openDay !== null
+        || about !== null
         || session.workout !== null
     )) {
         setWantRecent(true);
@@ -287,7 +321,8 @@ export function App() {
         ...(blockData?.recent ?? []),
         ...recentSessions.flatMap((one) => (one.entries ?? []).map((entry) => entry.exerciseName)),
         ...(blockData?.mesocycle?.days.flatMap((day) => day.plan.map((planned) => planned.exerciseName)) ?? []),
-    ], [favorites.favorites, blockData, recentSessions]);
+        ...swaps.swaps.flatMap((swap) => [swap.exerciseName, ...swap.to]),
+    ], [favorites.favorites, blockData, recentSessions, swaps.swaps]);
 
     const library = useMemo(
         () => withCustom(shippedLibrary, customExercises.exercises, usedNames),
@@ -715,7 +750,7 @@ export function App() {
         : null;
 
     return (
-        <FavoritesContext.Provider value={favorites}>
+        <ExerciseContexts favorites={favorites} swaps={swaps} gyms={gyms}>
             <div className="app">
                 {banner ? (
                     <Banner
@@ -909,6 +944,7 @@ export function App() {
                         }}
                         onRemoveEntry={(entryIndex) => { void session.removeEntry(entryIndex); }}
                         onReorderEntry={(from, to) => { void session.reorderEntry(from, to); }}
+                        onAbout={setAbout}
                         onFinish={() => setFinishing(true)}
                         onBack={() => {
                             const wasFree = session.workout?.freestanding === true;
@@ -971,6 +1007,7 @@ export function App() {
                         onResume={(sessionId) => { void resume(sessionId); }}
                         onEdit={(sessionId) => { void editSession(sessionId); }}
                         onDelete={(sessionId) => { void removeSession(sessionId); }}
+                        onAbout={setAbout}
                         onClose={closeDay}
                     />
                 ) : null}
@@ -1019,6 +1056,21 @@ export function App() {
                     />
                 ) : null}
 
+                {/* Over whatever opened it — a day sheet or the logger — and
+                    after both in the page, so it is the one Escape closes. */}
+                {about !== null ? (
+                    <ExerciseSheet
+                        key={about}
+                        library={library}
+                        exerciseName={about}
+                        sessions={recentSessions}
+                        days={RECENT_DAYS}
+                        loading={!wantRecent || recent.loading}
+                        excludeId={session.workout?.id ?? null}
+                        onClose={() => setAbout(null)}
+                    />
+                ) : null}
+
                 {finishing && session.workout ? (
                     <FinishSheet
                         label={session.workout.freestanding
@@ -1033,6 +1085,6 @@ export function App() {
                     />
                 ) : null}
             </div>
-        </FavoritesContext.Provider>
+        </ExerciseContexts>
     );
 }

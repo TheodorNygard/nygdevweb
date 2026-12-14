@@ -1,4 +1,4 @@
-import { type SessionEntry, type SessionStatus } from './gym';
+import { isBetter, type Load, type SessionEntry, type SessionStatus } from './gym';
 
 /**
  * What a series is built from: a session with its sets, from a block's list or
@@ -13,8 +13,9 @@ export interface LoggedSession {
 }
 
 /**
- * One exercise on one day: the heaviest set that was logged, and what the
- * session around it looked like.
+ * One exercise on one day: the heaviest set that was logged — the one with the
+ * least help, on an assisted machine — and what the session around it looked
+ * like.
  *
  * "Top set" is weight first and reps only as the tie-break, because that is the
  * question the chart is asked — a 95 kg triple is progress over a 90 kg five,
@@ -55,10 +56,16 @@ export interface LiftSeries {
  * Only submitted sessions count. A draft is a workout in progress, and a lift
  * chart that dipped every time somebody was three sets into a session would be
  * reporting the clock rather than the training.
+ *
+ * `loadOf` says how each exercise's weight is counted, which decides what its
+ * top set and its best are: on an assisted machine the logged number is help,
+ * so the top set is the one with the *least* of it — see `isBetter`. Every
+ * other way of counting a weight is heaviest first.
  */
 export function seriesOf(
     sessions: readonly LoggedSession[],
     dateOf: (sessionId: string) => string,
+    loadOf: (exerciseName: string) => Load = () => 'total',
 ): LiftSeries[] {
     const byName = new Map<string, LiftPoint[]>();
 
@@ -82,13 +89,10 @@ export function seriesOf(
         for (const entry of session.entries ?? []) {
             const day = lifted.get(entry.exerciseName)
                 ?? { top: null, sets: 0, rpeTotal: 0, rpeCount: 0 };
+            const load = loadOf(entry.exerciseName);
 
             for (const set of entry.sets) {
-                if (
-                    day.top === null
-                    || set.weightKg > day.top.weightKg
-                    || (set.weightKg === day.top.weightKg && set.reps > day.top.reps)
-                ) {
+                if (day.top === null || isBetter(set, day.top, load)) {
                     day.top = { weightKg: set.weightKg, reps: set.reps };
                 }
 
@@ -134,7 +138,7 @@ export function seriesOf(
         series.push({
             name,
             points,
-            best: Math.max(...weights),
+            best: loadOf(name) === 'assisted' ? Math.min(...weights) : Math.max(...weights),
             change: first && last ? last.weightKg - first.weightKg : 0,
         });
     }

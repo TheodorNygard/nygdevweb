@@ -1,12 +1,16 @@
 import { useState } from 'react';
 
 import { ExerciseForm } from '../components/ExerciseForm';
+import { GymsModal } from '../components/GymsModal';
 import { catalogue } from '../lib/groups';
 import {
+    missingAt,
     type CustomExercise,
     type CustomExercisesState,
     type ExerciseLibrary,
     type FavoritesState,
+    type GymsState,
+    type LibraryExercise,
     type MesocycleSummary,
 } from '../lib/gym';
 
@@ -22,6 +26,12 @@ interface LibraryScreenProps {
 
     /** The starred exercises — curated here, shown first in both pickers. */
     favorites: FavoritesState;
+
+    /** The saved gyms, and the one this browser is filtering to. */
+    gyms: GymsState;
+
+    /** Opens an exercise's page: what it needs, how to do it, last and best. */
+    onAbout: (exerciseName: string) => void;
 }
 
 /** What the form is open for, if anything. */
@@ -52,12 +62,29 @@ type Editing =
  * The IN BLOCK column is why this is a view rather than a reference page. It
  * answers the question a plan raises — where did all these sets go — against
  * the block in the sidebar, from data already in hand.
+ *
+ * And it is where the gyms are kept. Pick one and the table drops what that gym
+ * cannot do, as the phone's picker does — though a search still finds it,
+ * marked, since somebody who typed the name knows what they are after. Every
+ * name opens the exercise's page.
  */
-export function LibraryScreen({ library, block, knownNames, custom, favorites }: LibraryScreenProps) {
+export function LibraryScreen({
+    library,
+    block,
+    knownNames,
+    custom,
+    favorites,
+    gyms,
+    onAbout,
+}: LibraryScreenProps) {
     const [query, setQuery] = useState('');
     const [equipment, setEquipment] = useState('All');
     const [starredOnly, setStarredOnly] = useState(false);
     const [editing, setEditing] = useState<Editing | null>(null);
+
+    // Whether the table shows what the chosen gym cannot do, after all.
+    const [everywhere, setEverywhere] = useState(false);
+    const [gymsOpen, setGymsOpen] = useState(false);
 
     // The exercise whose delete has had its first click.
     const [arming, setArming] = useState<string | null>(null);
@@ -78,11 +105,35 @@ export function LibraryScreen({ library, block, knownNames, custom, favorites }:
     const filters = ['All', ...(library?.equipment ?? [])];
     const needle = query.trim().toLowerCase();
 
-    const shown = rows.filter((exercise) => (
+    const gym = gyms.current;
+    const described = new Map<string, LibraryExercise>(
+        (library?.exercises ?? []).map((exercise) => [exercise.name, exercise]),
+    );
+
+    // What the chosen gym lacks for each row. A typed name has no description
+    // to rule it out by, so it is never missing anything.
+    const missingFor = (name: string): string[] => {
+        const exercise = described.get(name);
+
+        return exercise ? missingAt(exercise, gym) : [];
+    };
+
+    const matching = rows.filter((exercise) => (
         (equipment === 'All' || exercise.equipment === equipment)
         && (!starredOnly || favorites.isFavorite(exercise.name))
         && (!needle || exercise.name.toLowerCase().includes(needle))
     ));
+
+    // A search is never filtered by the gym: the rows it finds that the gym
+    // cannot do are marked instead.
+    const hiding = gym !== null && !everywhere && !needle;
+    const shown = hiding ? matching.filter((exercise) => missingFor(exercise.name).length === 0) : matching;
+    const hidden = matching.length - shown.length;
+
+    function chooseGym(name: string | null) {
+        gyms.choose(name);
+        setEverywhere(false);
+    }
 
     // What the selected block plans that is not starred yet, for the button
     // that stars it in one go.
@@ -201,6 +252,52 @@ export function LibraryScreen({ library, block, knownNames, custom, favorites }:
                 </div>
             </div>
 
+            <div className="library__gyms">
+                <span className="library__gyms-label">AT</span>
+                {gyms.gyms.length === 0 ? (
+                    <span className="library__gyms-hint">
+                        Anywhere. Save the gyms you train at, and this table and the
+                        phone&rsquo;s picker can leave out what a gym cannot do.
+                    </span>
+                ) : (
+                    <div className="library__chips" role="group" aria-label="Gym">
+                        <button
+                            type="button"
+                            className={gym === null ? 'chip chip--small chip--on' : 'chip chip--small'}
+                            aria-pressed={gym === null}
+                            onClick={() => chooseGym(null)}
+                        >
+                            Anywhere
+                        </button>
+                        {gyms.gyms.map((one) => (
+                            <button
+                                key={one.name}
+                                type="button"
+                                className={gym?.name === one.name ? 'chip chip--small chip--on' : 'chip chip--small'}
+                                aria-pressed={gym?.name === one.name}
+                                onClick={() => chooseGym(one.name)}
+                            >
+                                {one.name}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                <button type="button" className="table__act" onClick={() => setGymsOpen(true)}>
+                    {gyms.gyms.length === 0 ? '+ ADD A GYM' : 'EDIT GYMS'}
+                </button>
+                {hidden > 0 && gym ? (
+                    <button type="button" className="library__hidden" onClick={() => setEverywhere(true)}>
+                        {`${hidden} more ${hidden === 1 ? 'needs' : 'need'} kit ${gym.name} does not have. `}
+                        {`Show ${hidden === 1 ? 'it' : 'them'}`}
+                    </button>
+                ) : null}
+                {everywhere && gym && !needle ? (
+                    <button type="button" className="library__hidden" onClick={() => setEverywhere(false)}>
+                        {`Hide what ${gym.name} cannot do`}
+                    </button>
+                ) : null}
+            </div>
+
             <div className="library__starbar">
                 <button
                     type="button"
@@ -229,6 +326,7 @@ export function LibraryScreen({ library, block, knownNames, custom, favorites }:
                     const sets = inBlock.get(exercise.name) ?? 0;
                     const record = exercise.kind === 'yours' ? recordOf(exercise.name) : undefined;
                     const starred = favorites.isFavorite(exercise.name);
+                    const missing = gym ? missingFor(exercise.name) : [];
 
                     return (
                         <div key={`${exercise.name}:${exercise.equipment}`} className="table">
@@ -242,10 +340,25 @@ export function LibraryScreen({ library, block, knownNames, custom, favorites }:
                                 >
                                     {starred ? '★' : '☆'}
                                 </button>
-                                <span className="table__label">{exercise.name}</span>
+                                <button
+                                    type="button"
+                                    className="table__label table__label--link"
+                                    onClick={() => onAbout(exercise.name)}
+                                    title={`About ${exercise.name}`}
+                                >
+                                    {exercise.name}
+                                </button>
                                 {exercise.kind === 'yours' ? <span className="pill">YOURS</span> : null}
                                 {exercise.kind === 'typed' ? (
                                     <span className="pill pill--muted">CUSTOM</span>
+                                ) : null}
+                                {gym && missing.length > 0 ? (
+                                    <span
+                                        className="pill pill--away"
+                                        title={`${gym.name} does not have ${missing.join(', ')}`}
+                                    >
+                                        {`NOT AT ${gym.name.toUpperCase()}`}
+                                    </span>
                                 ) : null}
 
                                 {exercise.kind === 'typed' ? (
@@ -309,11 +422,27 @@ export function LibraryScreen({ library, block, knownNames, custom, favorites }:
                 })}
             </div>
 
-            {shown.length === 0 ? (
+            {shown.length === 0 && hidden === 0 ? (
                 <p className="empty" style={{ paddingLeft: 0, marginTop: 20 }}>
                     Nothing matches. Add it as an exercise of your own above, or type the name
                     into a picker — here or on the phone — and describe it later.
                 </p>
+            ) : shown.length === 0 && gym ? (
+                <p className="empty" style={{ paddingLeft: 0, marginTop: 20 }}>
+                    {`Nothing here that ${gym.name} has the kit for.`}
+                </p>
+            ) : null}
+
+            {gymsOpen ? (
+                <GymsModal
+                    library={library}
+                    gyms={gyms}
+                    initial={gym?.name ?? null}
+                    onClose={() => {
+                        gyms.dismiss();
+                        setGymsOpen(false);
+                    }}
+                />
             ) : null}
 
             <p className="panel__note panel__note--wide">

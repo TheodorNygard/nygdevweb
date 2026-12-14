@@ -7,6 +7,13 @@ export interface FreestandingState {
     /** Every freestanding workout in the range, sets and all, newest first. */
     sessions: DatedSession[];
 
+    /**
+     * Every workout in the range, block or not — what the read returned before
+     * the block ones were dropped. An exercise's page reads last time and best
+     * off these, which is a question about the lifter rather than a block.
+     */
+    all: DatedSession[];
+
     /** The range read, both local dates included. */
     from: string;
     to: string;
@@ -43,8 +50,9 @@ function loadYear(api: GymApi): Promise<DatedSession[]> {
  *
  * The date-range route returns every session in the range, block or not; the
  * ones in a block are already in their block's views, so only the freestanding
- * ones are kept. Read only once something asks for them — `api` is null until
- * then, as the builder's templates are.
+ * ones are kept for those — though the whole read is handed on as `all`, for
+ * the Library's exercise pages. Read only once something asks for them — `api`
+ * is null until then, as the builder's templates are.
  */
 export function useFreestanding(api: GymApi | null): FreestandingState {
     const resource = useResource(api, loadYear, NONE);
@@ -59,6 +67,7 @@ export function useFreestanding(api: GymApi | null): FreestandingState {
 
     return {
         sessions,
+        all: resource.data,
         from,
         to,
         loading: api !== null && resource.loading,
