@@ -8,6 +8,7 @@ import {
     type ExerciseLibrary,
     type FavoritesState,
 } from '../lib/gym';
+import { MAX_EXERCISE_NAME } from '../lib/limits';
 
 /** How many recently used exercises the picker shows above the list. */
 const RECENT_SHOWN = 8;
@@ -179,6 +180,7 @@ export function ExercisePicker({
                         placeholder="Search or type a new exercise"
                         aria-label="Search exercises"
                         autoComplete="off"
+                        maxLength={MAX_EXERCISE_NAME}
                         onKeyDown={(event) => {
                             if (event.key !== 'Enter') return;
 

@@ -45,9 +45,10 @@ jobs:
           submodules: true
           lfs: false
 
-      # The uploaded artifact is produced here rather than checked in. Node 22
-      # is what Vite 8 asks for (^20.19 || >=22.12); pinning it keeps a runner
-      # image bump from silently changing the toolchain.
+      # The uploaded artifact is produced here rather than checked in, on Node
+      # 26. Vite 8 needs ^20.19 || >=22.12 and `engines` asks for >=22.12;
+      # pinning the major keeps a runner image bump from silently changing the
+      # toolchain.
       - name: Set up Node
         uses: actions/setup-node@v7
         with:

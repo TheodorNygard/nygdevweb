@@ -255,6 +255,7 @@ export function ExercisePicker({ library, busy, swapping, onPick, onClose }: Exe
                     aria-label="Search exercises"
                     autoComplete="off"
                     enterKeyHint="done"
+                    maxLength={80}
                 />
                 <div className="chips">
                     {filters.map((filter) => (
