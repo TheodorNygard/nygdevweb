@@ -1,5 +1,6 @@
 import { EXERCISE_LIBRARY_URL } from './config';
-import type { CustomExercise, ExerciseLibrary, LibraryExercise } from './types';
+import bundled from './exercises.json';
+import type { CustomExercise, ExerciseLibrary, KitGroup, LibraryExercise, Load, SavedGym } from './types';
 
 /**
  * The built-in exercise library, fetched anonymously from the CDN rather than
@@ -10,115 +11,25 @@ import type { CustomExercise, ExerciseLibrary, LibraryExercise } from './types';
 let pending: Promise<ExerciseLibrary> | null = null;
 
 /**
- * What the app falls back to when the CDN is unreachable — a copy of
- * `gym/exercises.json` as it shipped. A gym with no signal is the normal case,
- * and a picker with nothing in it would block logging entirely; so would a swap
- * sheet with nothing to suggest, which is the moment the signal is least likely
- * to be there. Custom names post with the entry, so this is a convenience list
- * rather than a source of truth.
+ * What the app falls back to when the CDN is unreachable: `gym/exercises.json`
+ * from the NygDevAzure repo, bundled as it shipped — `exercises.json` beside
+ * this file is a byte-for-byte copy, refreshed whenever that one changes.
+ *
+ * A gym with no signal is the normal case, and a picker with nothing in it
+ * would block logging entirely; so would a swap sheet with nothing to suggest,
+ * which is the moment the signal is least likely to be there. A copy of the
+ * whole file rather than a hand-kept subset of it, because the subset was the
+ * thing that drifted: what an exercise needs, how its weight is counted and
+ * how to do it are as useful offline as its name. Custom names post with the
+ * entry, so this is a convenience list rather than a source of truth.
+ *
+ * The cast is where the file's shape is taken on trust. A JSON import widens
+ * every string — `"per-hand"` arrives as `string`, not as a `Load` — so the
+ * type check cannot see the values. The rules they keep are written down in
+ * that repo's `gym/README.md`, and the CDN's copy is taken on exactly the same
+ * trust by `loadLibrary` below, so the two are no different.
  */
-const FALLBACK: ExerciseLibrary = {
-    version: 'bundled',
-    equipment: ['Bar', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight'],
-    exercises: [
-        { name: 'Bench Press', equipment: 'Bar', group: 'Chest', muscles: ['Chest', 'Triceps', 'Front Delts'], pattern: 'horizontal-push' },
-        { name: 'Dumbbell Bench Press', equipment: 'Dumbbell', group: 'Chest', muscles: ['Chest', 'Triceps', 'Front Delts'], pattern: 'horizontal-push', variationOf: 'Bench Press' },
-        { name: 'Incline Bench Press', equipment: 'Bar', group: 'Chest', muscles: ['Chest', 'Front Delts', 'Triceps'], pattern: 'horizontal-push', variationOf: 'Bench Press' },
-        { name: 'Incline Dumbbell Press', equipment: 'Dumbbell', group: 'Chest', muscles: ['Chest', 'Front Delts', 'Triceps'], pattern: 'horizontal-push', variationOf: 'Bench Press' },
-        { name: 'Machine Chest Press', equipment: 'Machine', group: 'Chest', muscles: ['Chest', 'Triceps', 'Front Delts'], pattern: 'horizontal-push', variationOf: 'Bench Press' },
-        { name: 'Close-Grip Bench Press', equipment: 'Bar', group: 'Chest', muscles: ['Triceps', 'Chest', 'Front Delts'], pattern: 'horizontal-push', variationOf: 'Bench Press' },
-        { name: 'Decline Bench Press', equipment: 'Bar', group: 'Chest', muscles: ['Chest', 'Triceps', 'Front Delts'], pattern: 'horizontal-push', variationOf: 'Bench Press' },
-        { name: 'Smith Machine Bench Press', equipment: 'Machine', group: 'Chest', muscles: ['Chest', 'Triceps', 'Front Delts'], pattern: 'horizontal-push', variationOf: 'Bench Press' },
-        { name: 'Push-up', equipment: 'Bodyweight', group: 'Chest', muscles: ['Chest', 'Triceps', 'Front Delts'], pattern: 'horizontal-push' },
-        { name: 'Overhead Press', equipment: 'Bar', group: 'Shoulders', muscles: ['Front Delts', 'Triceps', 'Side Delts'], pattern: 'vertical-push' },
-        { name: 'Dumbbell Shoulder Press', equipment: 'Dumbbell', group: 'Shoulders', muscles: ['Front Delts', 'Side Delts', 'Triceps'], pattern: 'vertical-push', variationOf: 'Overhead Press' },
-        { name: 'Machine Shoulder Press', equipment: 'Machine', group: 'Shoulders', muscles: ['Front Delts', 'Triceps', 'Side Delts'], pattern: 'vertical-push', variationOf: 'Overhead Press' },
-        { name: 'Arnold Press', equipment: 'Dumbbell', group: 'Shoulders', muscles: ['Front Delts', 'Side Delts', 'Triceps'], pattern: 'vertical-push', variationOf: 'Overhead Press' },
-        { name: 'Squat', equipment: 'Bar', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat' },
-        { name: 'Front Squat', equipment: 'Bar', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat', variationOf: 'Squat' },
-        { name: 'Hack Squat', equipment: 'Machine', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat', variationOf: 'Squat' },
-        { name: 'Goblet Squat', equipment: 'Dumbbell', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat', variationOf: 'Squat' },
-        { name: 'Smith Machine Squat', equipment: 'Machine', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat', variationOf: 'Squat' },
-        { name: 'Bodyweight Squat', equipment: 'Bodyweight', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat', variationOf: 'Squat' },
-        { name: 'Deadlift', equipment: 'Bar', group: 'Posterior', muscles: ['Glutes', 'Hamstrings', 'Lower Back'], pattern: 'hinge' },
-        { name: 'Trap Bar Deadlift', equipment: 'Bar', group: 'Posterior', muscles: ['Glutes', 'Quads', 'Hamstrings'], pattern: 'hinge', variationOf: 'Deadlift' },
-        { name: 'Sumo Deadlift', equipment: 'Bar', group: 'Posterior', muscles: ['Glutes', 'Hamstrings', 'Quads'], pattern: 'hinge', variationOf: 'Deadlift' },
-        { name: 'Romanian Deadlift', equipment: 'Bar', group: 'Posterior', muscles: ['Hamstrings', 'Glutes', 'Lower Back'], pattern: 'hinge' },
-        { name: 'Dumbbell Romanian Deadlift', equipment: 'Dumbbell', group: 'Posterior', muscles: ['Hamstrings', 'Glutes', 'Lower Back'], pattern: 'hinge', variationOf: 'Romanian Deadlift' },
-        { name: 'Good Morning', equipment: 'Bar', group: 'Posterior', muscles: ['Hamstrings', 'Lower Back', 'Glutes'], pattern: 'hinge' },
-        { name: 'Back Extension', equipment: 'Bodyweight', group: 'Posterior', muscles: ['Lower Back', 'Glutes', 'Hamstrings'], pattern: 'hinge' },
-        { name: 'Cable Pull-Through', equipment: 'Cable', group: 'Posterior', muscles: ['Glutes', 'Hamstrings'], pattern: 'hinge' },
-        { name: 'Hip Thrust', equipment: 'Bar', group: 'Posterior', muscles: ['Glutes', 'Hamstrings'], pattern: 'hip-thrust' },
-        { name: 'Glute Bridge', equipment: 'Bodyweight', group: 'Posterior', muscles: ['Glutes', 'Hamstrings'], pattern: 'hip-thrust', variationOf: 'Hip Thrust' },
-        { name: 'Hip Abduction', equipment: 'Machine', group: 'Posterior', muscles: ['Glutes'], pattern: 'hip-abduction' },
-        { name: 'Barbell Row', equipment: 'Bar', group: 'Back', muscles: ['Upper Back', 'Lats', 'Rear Delts'], pattern: 'horizontal-pull' },
-        { name: 'Dumbbell Row', equipment: 'Dumbbell', group: 'Back', muscles: ['Lats', 'Upper Back', 'Rear Delts'], pattern: 'horizontal-pull', variationOf: 'Barbell Row' },
-        { name: 'Chest-Supported Row', equipment: 'Machine', group: 'Back', muscles: ['Upper Back', 'Lats', 'Rear Delts'], pattern: 'horizontal-pull', variationOf: 'Barbell Row' },
-        { name: 'T-Bar Row', equipment: 'Bar', group: 'Back', muscles: ['Upper Back', 'Lats', 'Rear Delts'], pattern: 'horizontal-pull', variationOf: 'Barbell Row' },
-        { name: 'Pendlay Row', equipment: 'Bar', group: 'Back', muscles: ['Upper Back', 'Lats', 'Rear Delts'], pattern: 'horizontal-pull', variationOf: 'Barbell Row' },
-        { name: 'Pull-up', equipment: 'Bodyweight', group: 'Back', muscles: ['Lats', 'Upper Back', 'Biceps'], pattern: 'vertical-pull' },
-        { name: 'Chin-up', equipment: 'Bodyweight', group: 'Back', muscles: ['Lats', 'Biceps', 'Upper Back'], pattern: 'vertical-pull', variationOf: 'Pull-up' },
-        { name: 'Assisted Pull-up', equipment: 'Machine', group: 'Back', muscles: ['Lats', 'Upper Back', 'Biceps'], pattern: 'vertical-pull', variationOf: 'Pull-up' },
-        { name: 'Dip', equipment: 'Bodyweight', group: 'Chest', muscles: ['Chest', 'Triceps', 'Front Delts'] },
-        { name: 'Assisted Dip', equipment: 'Machine', group: 'Chest', muscles: ['Chest', 'Triceps', 'Front Delts'], variationOf: 'Dip' },
-        { name: 'Lat Pulldown', equipment: 'Cable', group: 'Back', muscles: ['Lats', 'Upper Back', 'Biceps'], pattern: 'vertical-pull' },
-        { name: 'Close-Grip Lat Pulldown', equipment: 'Cable', group: 'Back', muscles: ['Lats', 'Biceps', 'Upper Back'], pattern: 'vertical-pull', variationOf: 'Lat Pulldown' },
-        { name: 'Seated Row', equipment: 'Cable', group: 'Back', muscles: ['Upper Back', 'Lats', 'Rear Delts'], pattern: 'horizontal-pull' },
-        { name: 'Inverted Row', equipment: 'Bodyweight', group: 'Back', muscles: ['Upper Back', 'Lats', 'Biceps'], pattern: 'horizontal-pull' },
-        { name: 'Straight-Arm Pulldown', equipment: 'Cable', group: 'Back', muscles: ['Lats'], pattern: 'pullover' },
-        { name: 'Dumbbell Pullover', equipment: 'Dumbbell', group: 'Back', muscles: ['Lats', 'Chest'], pattern: 'pullover' },
-        { name: 'Shrug', equipment: 'Bar', group: 'Back', muscles: ['Upper Back'], pattern: 'shrug' },
-        { name: 'Dumbbell Shrug', equipment: 'Dumbbell', group: 'Back', muscles: ['Upper Back'], pattern: 'shrug', variationOf: 'Shrug' },
-        { name: 'Cable Fly', equipment: 'Cable', group: 'Chest', muscles: ['Chest', 'Front Delts'], pattern: 'fly' },
-        { name: 'Dumbbell Fly', equipment: 'Dumbbell', group: 'Chest', muscles: ['Chest', 'Front Delts'], pattern: 'fly', variationOf: 'Cable Fly' },
-        { name: 'Pec Deck', equipment: 'Machine', group: 'Chest', muscles: ['Chest'], pattern: 'fly', variationOf: 'Cable Fly' },
-        { name: 'Triceps Pushdown', equipment: 'Cable', group: 'Arms', muscles: ['Triceps'], pattern: 'triceps-extension' },
-        { name: 'Rope Pushdown', equipment: 'Cable', group: 'Arms', muscles: ['Triceps'], pattern: 'triceps-extension', variationOf: 'Triceps Pushdown' },
-        { name: 'Overhead Triceps Extension', equipment: 'Cable', group: 'Arms', muscles: ['Triceps'], pattern: 'triceps-extension' },
-        { name: 'Dumbbell Overhead Triceps Extension', equipment: 'Dumbbell', group: 'Arms', muscles: ['Triceps'], pattern: 'triceps-extension', variationOf: 'Overhead Triceps Extension' },
-        { name: 'Skull Crusher', equipment: 'Bar', group: 'Arms', muscles: ['Triceps'], pattern: 'triceps-extension' },
-        { name: 'Triceps Kickback', equipment: 'Dumbbell', group: 'Arms', muscles: ['Triceps'], pattern: 'triceps-extension' },
-        { name: 'Leg Press', equipment: 'Machine', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat' },
-        { name: 'Bulgarian Split Squat', equipment: 'Dumbbell', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat' },
-        { name: 'Lunge', equipment: 'Dumbbell', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat' },
-        { name: 'Walking Lunge', equipment: 'Dumbbell', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat', variationOf: 'Lunge' },
-        { name: 'Step-up', equipment: 'Dumbbell', group: 'Quads', muscles: ['Quads', 'Glutes'], pattern: 'squat' },
-        { name: 'Leg Extension', equipment: 'Machine', group: 'Quads', muscles: ['Quads'], pattern: 'leg-extension' },
-        { name: 'Leg Curl', equipment: 'Machine', group: 'Posterior', muscles: ['Hamstrings'], pattern: 'leg-curl' },
-        { name: 'Seated Leg Curl', equipment: 'Machine', group: 'Posterior', muscles: ['Hamstrings'], pattern: 'leg-curl', variationOf: 'Leg Curl' },
-        { name: 'Lying Leg Curl', equipment: 'Machine', group: 'Posterior', muscles: ['Hamstrings'], pattern: 'leg-curl', variationOf: 'Leg Curl' },
-        { name: 'Nordic Curl', equipment: 'Bodyweight', group: 'Posterior', muscles: ['Hamstrings'], pattern: 'leg-curl', variationOf: 'Leg Curl' },
-        { name: 'Calf Raise', equipment: 'Machine', group: 'Calves', muscles: ['Calves'], pattern: 'calf-raise' },
-        { name: 'Seated Calf Raise', equipment: 'Machine', group: 'Calves', muscles: ['Calves'], pattern: 'calf-raise', variationOf: 'Calf Raise' },
-        { name: 'Single-Leg Calf Raise', equipment: 'Bodyweight', group: 'Calves', muscles: ['Calves'], pattern: 'calf-raise', variationOf: 'Calf Raise' },
-        { name: 'Leg Press Calf Raise', equipment: 'Machine', group: 'Calves', muscles: ['Calves'], pattern: 'calf-raise', variationOf: 'Calf Raise' },
-        { name: 'Lateral Raise', equipment: 'Dumbbell', group: 'Shoulders', muscles: ['Side Delts'], pattern: 'lateral-raise' },
-        { name: 'Cable Lateral Raise', equipment: 'Cable', group: 'Shoulders', muscles: ['Side Delts'], pattern: 'lateral-raise', variationOf: 'Lateral Raise' },
-        { name: 'Machine Lateral Raise', equipment: 'Machine', group: 'Shoulders', muscles: ['Side Delts'], pattern: 'lateral-raise', variationOf: 'Lateral Raise' },
-        { name: 'Front Raise', equipment: 'Dumbbell', group: 'Shoulders', muscles: ['Front Delts'], pattern: 'front-raise' },
-        { name: 'Upright Row', equipment: 'Bar', group: 'Shoulders', muscles: ['Side Delts', 'Upper Back', 'Front Delts'], pattern: 'upright-row' },
-        { name: 'Face Pull', equipment: 'Cable', group: 'Shoulders', muscles: ['Rear Delts', 'Upper Back'], pattern: 'rear-delt' },
-        { name: 'Rear Delt Fly', equipment: 'Dumbbell', group: 'Shoulders', muscles: ['Rear Delts', 'Upper Back'], pattern: 'rear-delt' },
-        { name: 'Reverse Pec Deck', equipment: 'Machine', group: 'Shoulders', muscles: ['Rear Delts', 'Upper Back'], pattern: 'rear-delt', variationOf: 'Rear Delt Fly' },
-        { name: 'Cable Rear Delt Fly', equipment: 'Cable', group: 'Shoulders', muscles: ['Rear Delts', 'Upper Back'], pattern: 'rear-delt', variationOf: 'Rear Delt Fly' },
-        { name: 'Bicep Curl', equipment: 'Dumbbell', group: 'Arms', muscles: ['Biceps', 'Forearms'], pattern: 'curl' },
-        { name: 'Preacher Curl', equipment: 'Bar', group: 'Arms', muscles: ['Biceps'], pattern: 'curl', variationOf: 'Bicep Curl' },
-        { name: 'Reverse-Grip Curl', equipment: 'Bar', group: 'Arms', muscles: ['Forearms', 'Biceps'], pattern: 'curl', variationOf: 'Bicep Curl' },
-        { name: 'Hammer Curl', equipment: 'Dumbbell', group: 'Arms', muscles: ['Biceps', 'Forearms'], pattern: 'curl', variationOf: 'Bicep Curl' },
-        { name: 'Cable Curl', equipment: 'Cable', group: 'Arms', muscles: ['Biceps'], pattern: 'curl', variationOf: 'Bicep Curl' },
-        { name: 'Barbell Curl', equipment: 'Bar', group: 'Arms', muscles: ['Biceps', 'Forearms'], pattern: 'curl', variationOf: 'Bicep Curl' },
-        { name: 'EZ-Bar Curl', equipment: 'Bar', group: 'Arms', muscles: ['Biceps', 'Forearms'], pattern: 'curl', variationOf: 'Bicep Curl' },
-        { name: 'Incline Dumbbell Curl', equipment: 'Dumbbell', group: 'Arms', muscles: ['Biceps'], pattern: 'curl', variationOf: 'Bicep Curl' },
-        { name: 'Concentration Curl', equipment: 'Dumbbell', group: 'Arms', muscles: ['Biceps'], pattern: 'curl', variationOf: 'Bicep Curl' },
-        { name: 'Wrist Curl', equipment: 'Dumbbell', group: 'Arms', muscles: ['Forearms'], pattern: 'wrist-curl' },
-        { name: 'Crunch', equipment: 'Bodyweight', group: 'Core', muscles: ['Abs'], pattern: 'crunch' },
-        { name: 'Cable Crunch', equipment: 'Cable', group: 'Core', muscles: ['Abs'], pattern: 'crunch', variationOf: 'Crunch' },
-        { name: 'Machine Crunch', equipment: 'Machine', group: 'Core', muscles: ['Abs'], pattern: 'crunch', variationOf: 'Crunch' },
-        { name: 'Hanging Leg Raise', equipment: 'Bodyweight', group: 'Core', muscles: ['Abs'], pattern: 'leg-raise' },
-        { name: 'Hanging Knee Raise', equipment: 'Bodyweight', group: 'Core', muscles: ['Abs'], pattern: 'leg-raise', variationOf: 'Hanging Leg Raise' },
-        { name: 'Ab Wheel Rollout', equipment: 'Bodyweight', group: 'Core', muscles: ['Abs'], pattern: 'rollout' },
-    ],
-};
+const FALLBACK: ExerciseLibrary = { ...(bundled as ExerciseLibrary), version: 'bundled' };
 
 function isLibrary(value: unknown): value is ExerciseLibrary {
     if (typeof value !== 'object' || value === null) return false;
@@ -213,7 +124,108 @@ export function withCustom(
         }
     }
 
-    return { ...library, equipment, exercises: [...library.exercises, ...added] };
+    // Kit the library does not list — a sled, a sandbag — is what a gym has to
+    // be able to tick for a custom exercise needing it ever to show there. It
+    // goes under a heading of its own at the end, as unknown equipment does
+    // above, spelled the way it was first written.
+    const kit = new Set(kitOf(library).map((item) => item.toLowerCase()));
+    const own: string[] = [];
+
+    for (const exercise of added) {
+        for (const item of exercise.needs ?? []) {
+            if (kit.has(item.toLowerCase())) continue;
+
+            kit.add(item.toLowerCase());
+            own.push(item);
+        }
+    }
+
+    return {
+        ...library,
+        equipment,
+        ...(own.length > 0 ? { kit: [...(library.kit ?? []), { kind: OWN_KIT, items: own }] } : {}),
+        exercises: [...library.exercises, ...added],
+    };
+}
+
+/** The heading custom kit is listed under, after the library's own. */
+export const OWN_KIT = 'Your own';
+
+/** Every kit item the library lists, in its order, headings dropped. */
+export function kitOf(library: ExerciseLibrary | null): string[] {
+    return (library?.kit ?? []).flatMap((group) => group.items);
+}
+
+/**
+ * The kit a gym is ticked off from, grouped as the library groups it — with
+ * anything the gym already has that the list does not, so it can still be
+ * unticked: kit a custom exercise needed before it was deleted, or an item the
+ * library has since reworded.
+ *
+ * `strayKind` is the heading those go under. Describing an exercise, kit the
+ * list does not have is kit just typed in, so it joins `OWN_KIT` — the same
+ * heading, not a second one beside it, when other custom kit is already there.
+ */
+export function kitGroupsFor(
+    library: ExerciseLibrary | null,
+    has: readonly string[],
+    strayKind = 'No longer listed',
+): KitGroup[] {
+    const listed = new Set(kitOf(library).map((item) => item.toLowerCase()));
+    const stray = has.filter((item) => !listed.has(item.toLowerCase()));
+    const groups = library?.kit ?? [];
+
+    if (stray.length === 0) return groups;
+
+    return groups.some((group) => group.kind === strayKind)
+        ? groups.map((group) => (group.kind === strayKind ? { ...group, items: [...group.items, ...stray] } : group))
+        : [...groups, { kind: strayKind, items: stray }];
+}
+
+/** An exercise by its exact name — every reference to one is a name. */
+export function findExercise(library: ExerciseLibrary | null, name: string): LibraryExercise | undefined {
+    return library?.exercises.find((exercise) => exercise.name === name);
+}
+
+/**
+ * What an exercise needs that a gym does not have, in the order it lists its
+ * needs. Empty when it can be done there — and always empty for an exercise
+ * nobody has said the needs of, or for no gym at all, because a filter that
+ * cannot rule something out has to leave it in.
+ *
+ * Matched by spelling, ignoring case, as the API compares a gym's kit.
+ */
+export function missingAt(exercise: LibraryExercise, gym: SavedGym | null): string[] {
+    if (!gym || exercise.needs === undefined) return [];
+
+    const has = new Set(gym.has.map((item) => item.toLowerCase()));
+
+    return exercise.needs.filter((item) => !has.has(item.toLowerCase()));
+}
+
+/** Whether a gym has everything an exercise needs; see `missingAt`. */
+export function canDoAt(exercise: LibraryExercise, gym: SavedGym | null): boolean {
+    return missingAt(exercise, gym).length === 0;
+}
+
+/**
+ * What the weight on a set of this exercise means. Written on the exercise
+ * only where its category gets it wrong — a goblet squat holds one dumbbell —
+ * and otherwise read off `equipment`: a dumbbell exercise holds one in each
+ * hand, a bodyweight one logs what is added to the body, and everything else
+ * logs what moved. A name nothing describes is the last of those.
+ */
+export function loadOf(exercise: LibraryExercise | undefined): Load {
+    if (exercise?.load !== undefined) return exercise.load;
+
+    switch (exercise?.equipment) {
+        case 'Dumbbell':
+            return 'per-hand';
+        case 'Bodyweight':
+            return 'added';
+        default:
+            return 'total';
+    }
 }
 
 /**
@@ -286,8 +298,15 @@ export function equipmentFor(library: ExerciseLibrary | null, name: string): str
  * What can stand in for an exercise, in the order worth trying when the one you
  * wanted is taken.
  *
- * Three tiers, each excluding what an earlier one already offered:
+ * Five tiers, each excluding what an earlier one already offered:
  *
+ * - **Yours** — the user's own swaps for it, best first: the one list that
+ *   knows which machines this person likes. Kept even when the exercise is a
+ *   name the library has never heard of, since that is exactly when nothing
+ *   else has anything to say.
+ * - **Suggested** — the library's hand-picked `alternatives`, best first. They
+ *   are chosen to use *different* kit where they can, because the reason to
+ *   swap is usually that the kit is in use.
  * - **Variations** — the same movement done another way, which is the family
  *   `variationOf` draws. Swapping within it changes the least about the
  *   workout. Library order, which keeps a family's root first.
@@ -302,8 +321,14 @@ export function equipmentFor(library: ExerciseLibrary | null, name: string): str
  * which is a library cached from before it did. It is not used otherwise
  * because the groups are too coarse to call anything similar: Arms holds
  * biceps and triceps both, so a curl's "same group" was a triceps pushdown.
+ *
+ * A name in the first two tiers that the library does not list — a custom
+ * exercise pinned as a swap, or one since deleted — is offered as `Custom`,
+ * the way every screen already shows a name it does not know.
  */
 export interface Alternatives {
+    yours: LibraryExercise[];
+    suggested: LibraryExercise[];
     variations: LibraryExercise[];
     samePattern: LibraryExercise[];
     sameMuscles: MuscleMatch[];
@@ -319,6 +344,8 @@ export interface MuscleMatch {
 }
 
 const NO_ALTERNATIVES: Alternatives = {
+    yours: [],
+    suggested: [],
     variations: [],
     samePattern: [],
     sameMuscles: [],
@@ -375,21 +402,40 @@ export function muscleOverlap(
  * The alternatives to `name`. `standsInFor` is the exercise a swapped entry
  * replaced: a custom name has nothing in the library to go on, but what it was
  * swapped in for usually does, and is itself the most likely thing to swap back
- * to.
+ * to. `pinned` is the user's own swaps, best first — see `useSwaps` for whose.
  */
 export function alternativesFor(
     library: ExerciseLibrary | null,
     name: string,
     standsInFor?: string,
+    pinned: readonly string[] = [],
 ): Alternatives {
     const exercises = library?.exercises ?? [];
     const find = (wanted: string) => exercises.find((exercise) => exercise.name === wanted);
     const subject = find(name) ?? (standsInFor === undefined ? undefined : find(standsInFor));
-
-    if (!subject) return NO_ALTERNATIVES;
-
-    const family = subject.variationOf ?? subject.name;
     const offered = new Set([name]);
+
+    // By name, for the two hand-written tiers: each name once, and one the
+    // library does not list offered as the custom name it is.
+    const named = (names: readonly string[]) => {
+        const found: LibraryExercise[] = [];
+
+        for (const wanted of names) {
+            if (offered.has(wanted)) continue;
+
+            offered.add(wanted);
+            found.push(find(wanted) ?? { name: wanted, equipment: 'Custom' });
+        }
+
+        return found;
+    };
+
+    const yours = named(pinned);
+
+    if (!subject) return { ...NO_ALTERNATIVES, yours };
+
+    const suggested = named(subject.alternatives ?? []);
+    const family = subject.variationOf ?? subject.name;
 
     const take = (matches: (exercise: LibraryExercise) => boolean) => {
         const found: LibraryExercise[] = [];
@@ -417,7 +463,7 @@ export function alternativesFor(
             ? []
             : take((exercise) => exercise.group === subject.group);
 
-        return { variations, samePattern, sameMuscles: [], sameGroup };
+        return { yours, suggested, variations, samePattern, sameMuscles: [], sameGroup };
     }
 
     // Ranked rather than in library order: here the order is the answer. Ties
@@ -444,5 +490,5 @@ export function alternativesFor(
         .slice(0, MAX_MUSCLE_MATCHES)
         .map(({ exercise, shared }) => ({ exercise, shared }));
 
-    return { variations, samePattern, sameMuscles, sameGroup: [] };
+    return { yours, suggested, variations, samePattern, sameMuscles, sameGroup: [] };
 }

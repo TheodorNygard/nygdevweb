@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { DayPlanSheet } from '../components/DayPlanSheet';
+import { GymsPanel } from '../components/GymsPanel';
 import { Sheet } from '../components/Sheet';
 import { Stepper } from '../components/Stepper';
 import type { TemplatesState } from '../hooks/useTemplates';
@@ -467,6 +468,12 @@ export function PlanScreen({
                     ))}
                 </div>
             )}
+
+            {/* Where the user trains, and what each place has — the account's,
+                so the planner sees the same list. Which one this phone is at
+                is chosen in the exercise picker. */}
+            <span className="section-label">GYMS</span>
+            <GymsPanel library={library} />
 
             {/* The theme as a choice that says what it is, beside the other
                 preferences of this phone. The wordmark on Today is still the

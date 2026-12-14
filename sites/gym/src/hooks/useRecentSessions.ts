@@ -8,7 +8,7 @@ import type { DatedSession } from '../lib/types';
  * worth of scrolling on a phone and several sightings of every exercise anyone
  * does regularly — so the last-time lookup below finds almost everything.
  */
-const RECENT_DAYS = 90;
+export const RECENT_DAYS = 90;
 
 const NONE: DatedSession[] = [];
 

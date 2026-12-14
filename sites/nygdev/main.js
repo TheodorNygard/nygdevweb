@@ -4,7 +4,7 @@ const CHECK_TIMEOUT = 3000;        // per status request
 const POLLING_INTERVAL = 5000;     // between startup checks
 const PERIODIC_CHECK = 300000;     // between idle status checks
 const MAX_STARTUP_WAIT = 600000;   // total budget for a start, from the click
-const SETTLE_DELAY = 8000;         // nginx answers before Foundry is ready
+const SETTLE_DELAY = 8000;         // Caddy answers before Foundry is ready
 const SPINNER_HOLD = 3000;         // spinner comes off, the wait carries on
 
 // DOM elements
@@ -164,7 +164,7 @@ function pollForServerStart(deadline) {
 
     pollTimer = setInterval(() => {
         ping().then(() => {
-            // nginx can answer before Foundry itself is ready, so a first
+            // Caddy can answer before Foundry itself is ready, so a first
             // response only earns a second check.
             stopPolling();
             setDiceState('is-checking');

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Banner } from './components/Banner';
+import { ExerciseModal } from './components/ExerciseModal';
 import { Rail, type View } from './components/Rail';
 import { SignInGate } from './components/SignInGate';
 import { useBlocks } from './hooks/useBlocks';
@@ -8,17 +9,22 @@ import { useFreestanding } from './hooks/useFreestanding';
 import { useProfile } from './hooks/useProfile';
 import { useWorkouts } from './hooks/useWorkouts';
 import { seriesOf } from './lib/analytics';
+import { FREE_RANGE_DAYS } from './lib/freestanding';
 import {
     currentWeek,
+    findExercise,
     GymApi,
+    loadOf,
     localDate,
     messageOf,
     sessionDateLabel,
     useAuth,
     useCustomExercises,
     useFavorites,
+    useGyms,
     useHistory,
     useLibrary,
+    useSwaps,
     useTemplates,
     useTheme,
     withCustom,
@@ -73,6 +79,11 @@ export function App() {
     // The lifter's profile rides along on the same read, and is edited beside
     // the coaching export — the one thing that reads it.
     const profile = useProfile(api, blocks.profile);
+    // The saved gyms and the user's own swaps ride along as well. The Library
+    // edits the gyms and filters by one; an exercise's page edits its swaps,
+    // which is the list the phone's swap sheet opens on.
+    const gyms = useGyms(api, blocks.gyms);
+    const swaps = useSwaps(api, blocks.swaps);
     const history = useHistory(api);
     // The user's own exercises, merged into the shipped library every view
     // reads — so the builder's tally, the picker and the Library table treat a
@@ -108,11 +119,16 @@ export function App() {
         if (!blocks.loading && !blocks.error && blocks.blocks.length === 0) setFreeSelected(true);
     }, [blocks.loading, blocks.error, blocks.blocks.length]);
 
+    // The exercise whose page is open, from a name in the Library table.
+    const [about, setAbout] = useState<string | null>(null);
+
     // The freestanding workouts are read the first time they are looked at,
-    // and held from then on, the way the builder's templates are.
+    // and held from then on, the way the builder's templates are. An
+    // exercise's page asks for the same read: it is the last year of every
+    // workout, block or not, which is where last time and best come from.
     const [freeOpened, setFreeOpened] = useState(false);
 
-    if (freeSelected && !freeOpened) setFreeOpened(true);
+    if ((freeSelected || about !== null) && !freeOpened) setFreeOpened(true);
 
     const free = useFreestanding(freeOpened ? api : null);
 
@@ -313,16 +329,24 @@ export function App() {
         analyticsIds,
     );
 
+    // How each exercise's weight is counted, which decides its top set — the
+    // least help, on an assisted machine. From the merged library, so an
+    // exercise of the user's own says for itself.
+    const loads = useMemo(
+        () => (exerciseName: string) => loadOf(findExercise(library, exerciseName)),
+        [library],
+    );
+
     const series = useMemo(
-        () => seriesOf(workouts.sessions, sessionDateLabel),
-        [workouts.sessions],
+        () => seriesOf(workouts.sessions, sessionDateLabel, loads),
+        [workouts.sessions, loads],
     );
 
     // The same chart over the workouts in no block. Drafts are dropped inside
     // `seriesOf`, as they are for a block.
     const freeSeries = useMemo(
-        () => seriesOf(free.sessions, sessionDateLabel),
-        [free.sessions],
+        () => seriesOf(free.sessions, sessionDateLabel, loads),
+        [free.sessions, loads],
     );
 
     // What Analytics' coaching export writes out: the block as saved — not a
@@ -668,6 +692,8 @@ export function App() {
                                 knownNames={knownNames}
                                 custom={customExercises}
                                 favorites={favorites}
+                                gyms={gyms}
+                                onAbout={setAbout}
                             />
                         ) : (
                             <AnalyticsScreen
@@ -720,6 +746,8 @@ export function App() {
                             knownNames={knownNames}
                             custom={customExercises}
                             favorites={favorites}
+                            gyms={gyms}
+                            onAbout={setAbout}
                         />
                     ) : (
                         <AnalyticsScreen
@@ -734,6 +762,21 @@ export function App() {
                     )}
                 </div>
             </main>
+
+            {about !== null ? (
+                <ExerciseModal
+                    key={about}
+                    library={library}
+                    exerciseName={about}
+                    sessions={free.all}
+                    days={FREE_RANGE_DAYS}
+                    loading={free.loading}
+                    failed={free.error !== null}
+                    swaps={swaps}
+                    gym={gyms.current}
+                    onClose={() => setAbout(null)}
+                />
+            ) : null}
         </div>
     );
 }
