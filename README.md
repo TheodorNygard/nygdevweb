@@ -551,6 +551,17 @@ count one short. The banner, and the rollback, come only once the retries run
 out or the session is closed with sets still waiting; Submit waits for writes in
 flight and refuses while any are being retried.
 
+A write that is **never answered** counts as one that did not get through.
+`fetch` has no deadline of its own, and a connection that stalls rather than
+drops can leave a request pending for minutes — which, with writes going out
+one at a time, held every set tapped after it while the header still said
+"Saved" from before and Submit spun. `GymApi` gives every request thirty
+seconds — the API's own ten-second budget, plus room for a cold start — and one
+that runs past them is a network failure like any other: retried, counted in
+the header, and safe to retry for the same reason as the rest. So is a body
+that stops arriving after its headers did, since the write it answers may well
+have landed.
+
 **A cell can hold more than one session.** Sessions are keyed on the calendar
 date, not on `(meso, week, dayIndex)`, so tapping Start on a day already logged
 files a *second* session rather than overwriting the first — the API relaxed

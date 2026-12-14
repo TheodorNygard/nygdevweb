@@ -51,6 +51,30 @@ interface Completed {
     /** Null for a workout in no block. */
     week: number | null;
     totals: SessionTotals;
+
+    /**
+     * The workout just filed, as the block's list will summarise it once the
+     * block is read again. Null for a workout in no block, which has no block
+     * progress to count it in.
+     */
+    filed: SessionSummary | null;
+}
+
+/**
+ * The block's sessions with one just filed counted as what it now is.
+ *
+ * The Done screen says how far through the block this leaves you, and the
+ * block it reads that from is the one held before Submit — where the session
+ * is still a draft, or not listed at all when it was started since the block
+ * was last read. The reload Submit kicks off corrects it in a round trip; this
+ * is what makes the first frame right, and keeps it right when that read fails
+ * on the signal that made the gym the place it was logged in. Idempotent: once
+ * the reload lands, the summary replaced is the one it would have been.
+ */
+function withFiled(sessions: SessionSummary[], filed: SessionSummary): SessionSummary[] {
+    return sessions.some((one) => one.id === filed.id)
+        ? sessions.map((one) => (one.id === filed.id ? filed : one))
+        : [filed, ...sessions];
 }
 
 /** What the logging screen and the finish sheet call a freestanding workout. */
@@ -513,11 +537,24 @@ export function App() {
         }
 
         setCompleted(workout.freestanding
-            ? { dayLabel: freeLabel(workout), week: null, totals: workout.totals }
+            ? { dayLabel: freeLabel(workout), week: null, totals: workout.totals, filed: null }
             : {
                 dayLabel: dayLabel(meso, workout.dayIndex),
                 week: workout.week,
                 totals: workout.totals,
+
+                // Only the block being trained has its progress on the Done
+                // screen; a draft is never in any other, but the id says so
+                // rather than assuming it.
+                filed: workout.mesoId === meso?.id
+                    ? {
+                        id: workout.id,
+                        week: workout.week,
+                        dayIndex: workout.dayIndex,
+                        status: 'submitted',
+                        ...workout.totals,
+                    }
+                    : null,
             });
         setFinishing(false);
         setScreen('done');
@@ -665,9 +702,16 @@ export function App() {
         ? []
         : sessionsFor(openBlockSessions, openDay.week, openDay.dayIndex);
 
-    // Only the Done screen reads it, and it walks every session in the block.
+    // Only the Done screen reads it, and it walks every session in the block —
+    // the one just filed included, whether or not the block has been read
+    // again since (see `withFiled`).
     const progress = screen === 'done' && meso && block.block
-        ? progressOf(meso, block.block.sessions)
+        ? progressOf(
+            meso,
+            completed?.filed
+                ? withFiled(block.block.sessions, completed.filed)
+                : block.block.sessions,
+        )
         : null;
 
     return (
