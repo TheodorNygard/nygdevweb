@@ -46,6 +46,16 @@ the package files), since the `@gym` alias builds the logger's domain layer into
 its bundle. Pull requests deploy nothing. A push that lands while the same site
 is still deploying queues behind it rather than racing it.
 
+**Dependencies float, by choice.** The two React apps' `package.json` files ask
+for `"latest"` of every package, each app's `.npmrc` keeps npm from writing a
+lock file, and the workflows build on the newest Node release — so every build
+takes the newest of everything, newest over reproducible. That is why
+gym.nygard.dev and gymbro.nygard.dev also rebuild every Monday morning with
+nothing pushed: an app nobody has touched would otherwise keep the versions of
+its last push. A release that breaks the build fails that deploy and leaves the
+live site as it was; one that builds but misbehaves ships. Dependabot is left
+with the actions.
+
 Every workflow can still be run by hand from the Actions tab.
 **Deploy all sites** (`.github/workflows/deploy-all.yml`) stays manual-only and
 is the one to run when everything should ship regardless of what changed. It
@@ -815,7 +825,8 @@ third-party origin.
 
 ```sh
 cd sites/gym
-npm ci            # exactly what package-lock.json pins
+npm install       # the newest of everything; no lock file is kept
+npm update        # later, to move an existing node_modules forward
 npm run dev       # Vite dev server on http://localhost:5173
 npm run typecheck # tsc alone, without producing a bundle
 npm run build     # tsc --build, then vite build, into dist/
@@ -875,14 +886,18 @@ the real policy means serving `dist/` with those headers attached.
 `script-src 'self'` blocks a CDN `<script>` outright, so `@azure/msal-browser`
 has to be served same-origin. Before the React rewrite that meant committing
 the UMD build under `sites/gym/vendor/` and keeping its version and digest in a
-table by hand. It now comes from npm, pinned by `package-lock.json`, and Vite
-emits it inside the same hashed, same-origin bundle as the rest of the app.
+table by hand. It now comes from npm — the newest release, at every build —
+and Vite emits it inside the same hashed, same-origin bundle as the rest of the
+app.
 
-That is the same security property arrived at with less ceremony: the lockfile
-is the record the vendor README used to be, `npm ci` is what checks it, and
-there is no hand-maintained digest to go stale. Loosening the policy to admit a
-CDN is still the thing not to do — it would mean trusting a third-party origin
-with script execution on the one page in this repo that handles access tokens.
+npm checks each download against the digest the registry publishes for it, so
+what ships is what was published under that version. What the repo no longer
+holds is a record of *which* version that was: with no lock file, a new MSAL
+release, a major included, ships with the next build without passing through a
+pull request. That is the price of floating (see [Deployment](#deployment)),
+paid knowingly. Loosening the policy to admit a CDN is still the thing not to do
+— it would mean trusting a third-party origin with script execution on the one
+page in this repo that handles access tokens.
 
 The fonts are the same argument in a smaller key. Google Fonts would cost two
 more origins in `style-src` and `font-src`; `@fontsource` costs a handful of
@@ -891,16 +906,19 @@ anyway. `styles.css` imports the **latin** subsets only — the app is English,
 and the full imports shipped 60 font files where 14 are ever asked for.
 
 `skip_app_build: true` stays in the deploy workflow, and matters for a
-different reason. The workflow builds on a Node version it pins, then uploads
+different reason. The workflow builds on the Node it chooses, then uploads
 `sites/gym/dist` exactly as built; letting Azure's Oryx builder run instead
-would put a second, unpinned toolchain in charge of what ships.
+would put a second toolchain, one the workflow does not choose, in charge of
+what ships.
 
-Read the upstream changelog before bumping MSAL's major. Its breaking changes
-are usually in the configuration object — v5 moved `navigateToLoginRequestUrl`
-out of the config and onto `handleRedirectPromise`, and dropped
-`storeAuthStateInCookie` entirely. Under TypeScript those surface as build
-errors, which is a real improvement on the pre-build behaviour, where the same
-change was a silently ignored property and a sign-in that failed at runtime.
+MSAL's majors now arrive on their own, so its changelog is the first thing to
+read when a build starts failing. Its breaking changes are usually in the
+configuration object — v5 moved `navigateToLoginRequestUrl` out of the config
+and onto `handleRedirectPromise`, and dropped `storeAuthStateInCookie`
+entirely. Under TypeScript those surface as build errors, which fail the deploy
+and leave the live site as it was — a real improvement on the pre-build
+behaviour, where the same change was a silently ignored property and a sign-in
+that failed at runtime.
 
 ### Where this site's CSP differs from the other two
 
@@ -1358,8 +1376,8 @@ Same toolchain as the logger — React 19, TypeScript 7, Vite 8, MSAL 5, the two
 self-hosted typefaces.
 
 ```sh
-cd sites/gym && npm ci    # the logger's tree, and not optional — see below
-cd ../gymbro && npm ci    # exactly what package-lock.json pins
+cd sites/gym && npm install    # the logger's tree, and not optional — see below
+cd ../gymbro && npm install    # the newest of everything, as in the logger
 npm run dev       # Vite dev server on http://localhost:5174
 npm run typecheck # tsc alone, this app and the logger's lib/ with it
 npm run build     # tsc --build, then vite build, into dist/
