@@ -1,7 +1,7 @@
 name: Deploy gymbro.nygard.dev
 
-# Deploys on every push to master that touches the site, and on demand from the
-# Actions tab.
+# Deploys on every push to master that touches the site, every Monday morning,
+# and on demand from the Actions tab.
 #
 # The filter covers the parts of sites/gym this build reads, not just
 # sites/gymbro: the `@gym` alias compiles the logger's src into this bundle,
@@ -16,8 +16,15 @@ on:
       - 'sites/gym/src/**'
       - 'sites/gym/vite.bridge-chunks.ts'
       - 'sites/gym/package.json'
-      - 'sites/gym/package-lock.json'
+      - 'sites/gym/.npmrc'
       - '.github/workflows/deploy-gymbro.yml'
+  # Every Monday as well, with nothing pushed. package.json asks for "latest"
+  # of everything, so a rebuild is what brings a new release in; without one
+  # the site would keep the versions of its last push. 05:17 UTC is just after
+  # six in Oslo (seven in summer), and off the top of the hour, where GitHub
+  # delays scheduled runs the most.
+  schedule:
+    - cron: '17 5 * * 1'
   workflow_dispatch:
 
 # A second push while a deploy is still uploading queues behind it rather than
@@ -45,21 +52,24 @@ jobs:
           submodules: true
           lfs: false
 
-      # The uploaded artifact is produced here rather than checked in, on Node
-      # 26. Vite 8 needs ^20.19 || >=22.12 and `engines` asks for >=22.12;
-      # pinning the major keeps a runner image bump from silently changing the
-      # toolchain.
+      # The uploaded artifact is produced here rather than checked in, on the
+      # newest Node release: by choice, like every package (see
+      # sites/gymbro/.npmrc). `engines` asks for >=22.12, which the newest
+      # always meets.
+      #
+      # The npm cache is keyed on package.json, which no longer changes when a
+      # version does, so it is a head start rather than a mirror: npm still
+      # asks the registry for the newest of everything and downloads only what
+      # the cache lacks.
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: latest
           cache: npm
-          # Both lockfiles, because both trees are installed below. Keyed on
-          # gymbro's alone, a change to the logger's dependencies would restore
-          # a stale cache for the half of the build that reads them.
+          # Both package.json files, because both trees are installed below.
           cache-dependency-path: |
-            sites/gym/package-lock.json
-            sites/gymbro/package-lock.json
+            sites/gym/package.json
+            sites/gymbro/package.json
 
       # The logger's tree, installed first and *not* optional.
       #
@@ -73,17 +83,18 @@ jobs:
       # followed by a spray of TS7006 and TS2322 that are that same failure
       # wearing different hats rather than real type errors.
       #
-      # It works on a laptop because `npm ci` was run in both folders once. CI
-      # starts from an empty checkout, which is the whole difference.
+      # It works on a laptop because `npm install` was run in both folders
+      # once. CI starts from an empty checkout, which is the whole difference.
       - name: Install the logger's dependencies
         working-directory: sites/gym
-        run: npm ci
+        run: npm install
 
-      # `npm ci`, not `npm install`: it installs exactly what the lockfile pins
-      # and fails if package.json disagrees, which is what makes it reproducible.
+      # `npm install`, because there is no lock file for `npm ci` to install
+      # from. From an empty checkout this resolves the newest release of every
+      # package, which is the point.
       - name: Install dependencies
         working-directory: sites/gymbro
-        run: npm ci
+        run: npm install
 
       # `npm run build` runs tsc before vite, so this is the type gate as well
       # as the bundle: type errors fail here rather than in the browser.
@@ -149,8 +160,8 @@ jobs:
       # skip_app_build keeps Azure's Oryx builder out of the way, so
       # sites/gymbro/dist uploads exactly as built above — index.html, auth.html,
       # hashed assets, favicons, the first-party 404 page and
-      # staticwebapp.config.json. Letting Oryx build would put a second,
-      # unpinned toolchain in charge of what ships.
+      # staticwebapp.config.json. Letting Oryx build would put a second
+      # toolchain, one this workflow does not choose, in charge of what ships.
       #
       # No github_id_token, for the same reason as the other two token-authorized
       # workflows: that path resolves the target app from a workflow filename

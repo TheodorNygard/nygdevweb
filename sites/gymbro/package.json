@@ -15,18 +15,18 @@
     "typecheck": "tsc --build --force"
   },
   "dependencies": {
-    "@azure/msal-browser": "^5.31.2",
-    "@fontsource/jetbrains-mono": "^5.3.1",
-    "@fontsource/space-grotesk": "^5.3.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@azure/msal-browser": "latest",
+    "@fontsource/jetbrains-mono": "latest",
+    "@fontsource/space-grotesk": "latest",
+    "react": "latest",
+    "react-dom": "latest"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.3"
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "latest",
+    "typescript": "latest",
+    "vite": "latest"
   }
 }

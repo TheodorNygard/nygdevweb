@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 import { messageOf, type GymApi } from '../lib/api';
 import type { SavedGym } from '../lib/types';
@@ -158,7 +158,12 @@ export function useGyms(api: GymApi | null, server: readonly SavedGym[] | undefi
         ? null
         : gyms.find((gym) => same(gym.name, chosen)) ?? null;
 
-    return { gyms, current, choose, busy, error, saveGym, removeGym, dismiss };
+    // One object per change rather than per render, for the reason
+    // `useFavorites` gives: it is a context value in the logger.
+    return useMemo(
+        () => ({ gyms, current, choose, busy, error, saveGym, removeGym, dismiss }),
+        [gyms, current, choose, busy, error, saveGym, removeGym, dismiss],
+    );
 }
 
 /**

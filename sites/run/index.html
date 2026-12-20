@@ -8,6 +8,16 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5">
+    <!-- The feed lives on another origin, and main.js only asks for it once
+         the whole page has parsed and the deferred script has run. This
+         opens that connection now, so the TLS handshake overlaps the parse
+         instead of following it. `crossorigin` because the feed is read with
+         a CORS fetch that sends no credentials, and browsers pool those
+         connections apart from credentialed ones — without it this would
+         warm a socket the fetch cannot use. The CSP does not govern hints,
+         so `connect-src` needs nothing new; the origin is the one FEED_URL
+         names. -->
+    <link rel="preconnect" href="https://nygdevcdn.blob.core.windows.net" crossorigin>
     <meta name="theme-color" content="#f8f9fa">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 

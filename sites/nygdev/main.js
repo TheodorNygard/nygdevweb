@@ -22,6 +22,11 @@ const statusDiv = document.getElementById('status');
 let awaitingStart = false;
 let pollTimer = null;
 
+// Set when a periodic check came due while the tab was hidden and was skipped.
+// Nobody can see the button then, so the request would be made for no one; the
+// check runs instead the moment the tab is shown again.
+let checkMissed = false;
+
 document.getElementById('year').textContent = new Date().getFullYear();
 
 function ping() {
@@ -182,8 +187,28 @@ function pollForServerStart(deadline) {
     }, POLLING_INTERVAL);
 }
 
+// The idle check, every PERIODIC_CHECK while the page is on screen. A tab left
+// open in the background would otherwise ping the server every five minutes
+// for as long as the browser runs, to refresh a button nobody is looking at.
+// A check that falls due while hidden is owed rather than dropped, so coming
+// back to the tab never shows a status older than it would have been.
+function periodicCheck() {
+    if (document.hidden) {
+        checkMissed = true;
+        return;
+    }
+    checkFoundryStatus();
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && checkMissed) {
+        checkMissed = false;
+        checkFoundryStatus();
+    }
+});
+
 // The script is deferred, so the DOM is ready and the theme lands before first
 // paint rather than after every image has loaded.
 initTheme();
 checkFoundryStatus();
-setInterval(checkFoundryStatus, PERIODIC_CHECK);
+setInterval(periodicCheck, PERIODIC_CHECK);

@@ -21,13 +21,13 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: latest
           cache: npm
-          cache-dependency-path: sites/gym/package-lock.json
+          cache-dependency-path: sites/gym/package.json
 
       - name: Install dependencies
         working-directory: sites/gym
-        run: npm ci
+        run: npm install
 
       - name: Build
         working-directory: sites/gym
@@ -43,19 +43,19 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: latest
           cache: npm
           cache-dependency-path: |
-            sites/gym/package-lock.json
-            sites/gymbro/package-lock.json
+            sites/gym/package.json
+            sites/gymbro/package.json
 
       - name: Install the logger's dependencies
         working-directory: sites/gym
-        run: npm ci
+        run: npm install
 
       - name: Install dependencies
         working-directory: sites/gymbro
-        run: npm ci
+        run: npm install
 
       - name: Build
         working-directory: sites/gymbro
