@@ -127,7 +127,12 @@ cross-origin and three things have to agree:
 2. `connect-src` in `sites/run/staticwebapp.config.json` — otherwise the CSP blocks it
 3. a **CORS rule on the storage account** allowing `https://run.nygard.dev`
 
-The first two say `https://nygdevcdn.blob.core.windows.net`.
+The first two say `https://nygdevcdn.blob.core.windows.net`. So does a
+`<link rel="preconnect">` in `index.html`'s head, which opens the connection
+while the page is still parsing rather than once `main.js` has run. It is a
+hint and not a fourth thing that has to agree — the CSP does not govern it, and
+a stale one only warms a socket nothing uses — but it should move with the
+other two.
 
 The third is the one that is easy to miss, because the blob being publicly
 readable is not the same thing as it being readable *by a page*. Anonymous

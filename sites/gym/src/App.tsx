@@ -313,8 +313,8 @@ export function App() {
     // used, logged in the last few months, or planned in the block — so that a
     // custom name typed once is one a picker's search finds again rather than
     // one it offers to add a second time. `withCustom` keeps the ones nothing
-    // else lists. The block's own lists rather than `favorites.recent`, which
-    // is a fresh array every render.
+    // else lists. The block's own `recent` rather than `favorites.recent`: the
+    // block is a dependency here anyway, for the plan, and it is the same list.
     const blockData = block.block;
     const usedNames = useMemo(() => [
         ...favorites.favorites,

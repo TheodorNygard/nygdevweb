@@ -132,14 +132,18 @@ export function useSwaps(api: GymApi | null, server: readonly SwapPreference[] |
         write(withSwaps(list, exerciseName, moved));
     }, [latest, write, withSwaps]);
 
-    return {
+    const shown = refused ?? error;
+
+    // One object per change rather than per render, for the reason
+    // `useFavorites` gives: it is a context value in the logger.
+    return useMemo(() => ({
         swaps,
         swapsFor,
         isSwap,
         toggle,
         promote,
-        error: refused ?? error,
-    };
+        error: shown,
+    }), [swaps, swapsFor, isSwap, toggle, promote, shown]);
 }
 
 /**

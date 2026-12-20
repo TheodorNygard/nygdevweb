@@ -66,14 +66,21 @@ export function useFavorites(
 
     const isFavorite = useCallback((name: string) => favorites.includes(name), [favorites]);
 
-    return {
+    // Copied once per list the server sends rather than once per render, so a
+    // consumer can depend on it without depending on every render of the app.
+    const recentList = useMemo(() => (recent ? [...recent] : NONE), [recent]);
+
+    // One object per change rather than per render: in the logger this is a
+    // context value, and a fresh one every render would be a new value for
+    // every consumer whether or not anything in it moved.
+    return useMemo(() => ({
         favorites,
-        recent: recent ? [...recent] : NONE,
+        recent: recentList,
         isFavorite,
         toggle,
         addAll,
         error,
-    };
+    }), [favorites, recentList, isFavorite, toggle, addAll, error]);
 }
 
 /**

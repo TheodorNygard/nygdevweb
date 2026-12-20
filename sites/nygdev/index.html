@@ -12,7 +12,12 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="manifest" href="/site.webmanifest">
     <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5">
-    <link rel="preconnect" href="https://rpg.nygard.dev">
+    <!-- The status ping is the first thing main.js does. `crossorigin` is what
+         makes this connection one the ping can use: a cross-origin fetch sends
+         no credentials by default, and browsers keep those connections in a
+         pool of their own, apart from the credentialed one a bare preconnect
+         opens. -->
+    <link rel="preconnect" href="https://rpg.nygard.dev" crossorigin>
     <meta name="msapplication-TileColor" content="#9f00a7">
     <meta name="theme-color" content="#f8f9fa">
     <meta name="viewport" content="width=device-width, initial-scale=1">
