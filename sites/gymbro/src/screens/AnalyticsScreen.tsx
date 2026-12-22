@@ -147,7 +147,7 @@ export function AnalyticsScreen({
                         <div className="stats__figures">
                             <div>
                                 <div className="figure__key">BEST</div>
-                                <div className="figure__value">{`${num(high)} kg`}</div>
+                                <div className="figure__value">{`${num(lift?.best ?? 0)} kg`}</div>
                             </div>
                             <div>
                                 <div className="figure__key">CHANGE</div>

@@ -50,8 +50,27 @@ function applyTheme(dark) {
     themeColorMeta.setAttribute('content', dark ? '#121212' : '#f8f9fa');
 }
 
+// Storage throws rather than answering null when the browser blocks site data,
+// and this runs before the status check. A preference that cannot be read is no preference,
+// and one that cannot be kept lasts until the page is closed.
+function readTheme() {
+    try {
+        return localStorage.getItem('theme');
+    } catch {
+        return null;
+    }
+}
+
+function storeTheme(dark) {
+    try {
+        localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch {
+        // Blocked or full. The page has already changed colour.
+    }
+}
+
 function initTheme() {
-    const stored = localStorage.getItem('theme');
+    const stored = readTheme();
 
     applyTheme(stored === 'dark'
         || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches));
@@ -61,7 +80,7 @@ themeToggle.addEventListener('click', () => {
     const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
 
     applyTheme(dark);
-    localStorage.setItem('theme', dark ? 'dark' : 'light');
+    storeTheme(dark);
 }, {passive: true});
 
 // The die is the status light: rolling while checking, green online, red offline.

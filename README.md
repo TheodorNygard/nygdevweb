@@ -189,7 +189,7 @@ The feed is sparse and stays sparse early in a training block: whole weeks have
 no runs, three of the five run types have no points, and aerobic efficiency has
 none at all until an easy run is logged. Every card therefore has an empty state
 and keeps its shape when its section is missing, and a payload with nothing in
-it but `asOf` renders six cards of empty states rather than throwing.
+it but `asOf` renders five cards of empty states rather than throwing.
 
 Charts are inline SVG built with `createElementNS`, no library — the CSP allows
 scripts from `'self'` only, and a CDN would be blocked. Feed strings reach the
@@ -207,12 +207,15 @@ Two conventions in `sites/run/` are load-bearing rather than cosmetic:
   viewBox**, so axis text is the size it was designed at on every screen. That
   makes measurement load-bearing: a chart drawn inside a `display: none`
   container measures zero and falls back to a default width, so the dashboard
-  is made visible before any card is drawn, and the table toggle redraws rather
-  than just unhiding. A width change redraws on a debounce; a height change
-  does not, because mobile browsers change the height on every scroll.
+  is made visible before any card is drawn, and a card draws its chart before
+  hiding it behind its table. The table toggle then only swaps which of the two
+  shows, which keeps focus on the button. A width change redraws on a debounce;
+  a height change does not, because mobile browsers change the height on every
+  scroll.
 
-Every chart ships a table view, and every mark answers to keyboard focus with
-the same readout it gives on hover.
+Every chart ships a table view, and that is the keyboard's way to the numbers:
+marks answer to hover, but are not Tab stops, since a year of runs would put
+hundreds of them between one card and the next.
 
 ## gym.nygard.dev and GymLog
 

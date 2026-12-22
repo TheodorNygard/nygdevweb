@@ -16,7 +16,9 @@ interface HistoryScreenProps {
 
     /** The sessions of the blocks that have been opened, by mesocycle id. */
     sessions: Record<string, SessionSummary[]>;
-    loadingMesoId: string | null;
+
+    /** The ids of the blocks being read right now. */
+    loadingMesoIds: ReadonlySet<string>;
 
     /** Asks for a block's sessions. Called when one is opened for the first time. */
     onLoadBlock: (mesoId: string) => void;
@@ -86,7 +88,7 @@ export function HistoryScreen({
     blocks,
     blocksLoading,
     sessions,
-    loadingMesoId,
+    loadingMesoIds,
     onLoadBlock,
     onOpen,
     free,
@@ -207,7 +209,7 @@ export function HistoryScreen({
 
                             {isOpen && weeks === null ? (
                                 <p className="hist__note">
-                                    {loadingMesoId === mesocycle.id
+                                    {loadingMesoIds.has(mesocycle.id)
                                         ? 'Reading this block…'
                                         : 'This block could not be read. The banner above says why.'}
                                 </p>

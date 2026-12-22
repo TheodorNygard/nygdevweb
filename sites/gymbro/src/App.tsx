@@ -718,7 +718,7 @@ export function App() {
                             block={selected}
                             library={library}
                             sessions={blockSessions}
-                            loading={history.loading === selected.id}
+                            loading={history.loading.has(selected.id)}
                             week={week}
                             onWeek={(next) => setWeeks((held) => ({ ...held, [selected.id]: next }))}
                             onEditPlan={() => setView('block')}

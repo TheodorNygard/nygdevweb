@@ -27,6 +27,9 @@
             color-scheme: light;
             --primary: #4361ee;
             --primary-dark: #3a56d4;
+            /* Text on --primary. White on the dark theme's cyan is 1.9:1, so
+               that theme flips it; the hover fill is dark in both. */
+            --on-primary: white;
             --secondary: #7209b7;
             --text: #2b2d42;
             --light-text: #555;
@@ -47,6 +50,7 @@
             color-scheme: dark;
             --primary: #4cc9f0;
             --primary-dark: #4361ee;
+            --on-primary: #10202a;
             --secondary: #f72585;
             --text: #f8f9fa;
             --light-text: #d9d9d9;
@@ -147,7 +151,7 @@
             font-size: 1rem;
             font-weight: 700;
             background-color: var(--primary);
-            color: white;
+            color: var(--on-primary);
             text-decoration: none;
             border-radius: var(--border-radius);
             cursor: pointer;
@@ -158,6 +162,7 @@
 
         .button:hover {
             background-color: var(--primary-dark);
+            color: white;
             transform: translateY(-2px);
             box-shadow: var(--shadow-hover);
 
@@ -224,7 +229,7 @@
         .icon-link .icon {font-size: 1rem;}
 
         .icon-link:hover {
-            color: white;
+            color: var(--on-primary);
             background-color: var(--primary);
             opacity: 1;
         }
@@ -240,7 +245,7 @@
             height: 20px;
             border: 3px solid rgba(255,255,255,.3);
             border-radius: 50%;
-            border-top-color: white;
+            border-top-color: currentColor;
             animation: spin 1s ease-in-out infinite;
             margin-right: 10px;
         }
@@ -325,7 +330,7 @@
         <svg class="icon" aria-hidden="true"><use href="#moon-icon"></use></svg>
     </button>
 
-    <div class="container">
+    <main class="container">
         <div class="logo-container">
             <h1>NygDev</h1>
             <div class="underline"></div>
@@ -343,7 +348,7 @@
             </a>
 
             <button class="button is-checking" id="foundryButton" disabled>
-                <div class="spinner"></div>
+                <span class="spinner"></span>
                 <svg class="icon dice" aria-hidden="true"><use href="#dice-d20-icon"></use></svg>
                 <span id="buttonText">Checking status...</span>
             </button>
@@ -360,7 +365,7 @@
                 <svg class="icon" aria-hidden="true"><use href="#linkedin-icon"></use></svg>
             </a>
         </div>
-    </div>
+    </main>
 
     <script src="main.js" defer></script>
 </body>

@@ -1,18 +1,36 @@
 name: PR build
 
-# Builds every site on each PR into master, so a PR shows whether it breaks the
-# build before merging it deploys. The deploy workflows only run after merge.
+# Builds gym and gymbro, and syntax-checks the two sites that have no build, on
+# each PR into master, so a PR shows whether it breaks a site before merging it
+# deploys. The deploy workflows only run after merge.
 #
-# Dependabot PRs for minor and patch updates are then merged here, once both
-# builds pass. Majors are left for a human.
+# Dependabot PRs for minor and patch updates are then merged here, once all
+# three jobs pass. Majors are left for a human.
 on:
   pull_request:
     branches: [master]
+
+# A new push to a PR makes the run for the commit before it pointless.
+concurrency:
+  group: pr-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  # nygdev.dev and run.nygard.dev ship their files as they are, so nothing else
+  # would notice a script that does not parse before it is live.
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the scripts parse
+        run: |
+          node --check sites/nygdev/main.js
+          node --check sites/run/main.js
+
   # Same steps as deploy-gym.yml up to the deploy.
   gym:
     runs-on: ubuntu-latest
@@ -62,7 +80,7 @@ jobs:
         run: npm run build
 
   automerge:
-    needs: [gym, gymbro]
+    needs: [static, gym, gymbro]
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
