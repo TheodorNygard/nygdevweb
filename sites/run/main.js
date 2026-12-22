@@ -56,8 +56,27 @@ function applyTheme(dark) {
     themeColorMeta.setAttribute('content', dark ? '#121212' : '#f8f9fa');
 }
 
+// Storage throws rather than answering null when the browser blocks site data,
+// and this runs before the feed is asked for. A preference that cannot be read is no preference,
+// and one that cannot be kept lasts until the page is closed.
+function readTheme() {
+    try {
+        return localStorage.getItem('theme');
+    } catch {
+        return null;
+    }
+}
+
+function storeTheme(dark) {
+    try {
+        localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch {
+        // Blocked or full. The page has already changed colour.
+    }
+}
+
 function initTheme() {
-    const stored = localStorage.getItem('theme');
+    const stored = readTheme();
 
     applyTheme(stored === 'dark'
         || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches));
@@ -67,7 +86,7 @@ themeToggle.addEventListener('click', () => {
     const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
 
     applyTheme(dark);
-    localStorage.setItem('theme', dark ? 'dark' : 'light');
+    storeTheme(dark);
     // Series colours are CSS variables read into SVG attributes at draw time,
     // so the charts have to be drawn again.
     if (currentData) render(currentData);
@@ -82,11 +101,21 @@ function num(value) {
     return typeof value === 'number' && isFinite(value) ? value : null;
 }
 
+// Formatters are built once and kept. `toLocaleString` with options builds a
+// new one on every call, and a render formats every point twice over — once for
+// its tooltip, once for its table row — which made that most of its cost.
+const numberFormats = new Map();
+const dayFormat = new Intl.DateTimeFormat(undefined, {day: 'numeric', month: 'short', timeZone: 'UTC'});
+const dayYearFormat = new Intl.DateTimeFormat(undefined, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+
 function fmt(value, dp = 1) {
     if (num(value) === null) {
         return '—';
     }
-    return value.toLocaleString(undefined, {minimumFractionDigits: dp, maximumFractionDigits: dp});
+    if (!numberFormats.has(dp)) {
+        numberFormats.set(dp, new Intl.NumberFormat(undefined, {minimumFractionDigits: dp, maximumFractionDigits: dp}));
+    }
+    return numberFormats.get(dp).format(value);
 }
 
 // Decimal minutes per km read as 5.811; runners read 5:49.
@@ -117,13 +146,13 @@ function parseDay(text) {
 function fmtDay(text) {
     const date = parseDay(text);
 
-    return date ? date.toLocaleDateString(undefined, {day: 'numeric', month: 'short', timeZone: 'UTC'}) : String(text);
+    return date ? dayFormat.format(date) : String(text);
 }
 
 function fmtDayYear(text) {
     const date = parseDay(text);
 
-    return date ? date.toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}) : String(text);
+    return date ? dayYearFormat.format(date) : String(text);
 }
 
 function capitalise(text) {
@@ -368,12 +397,14 @@ function makeCard(id, {title, subtitle, wide = true}) {
             tableViews.delete(id);
         }
         hideTooltip();
-        // Redraw rather than just unhide: a chart drawn into a hidden element
-        // measures zero width, so the body stays visible until applyView().
-        render(currentData);
+        // Both views are already drawn, so this only swaps which one shows. A
+        // redraw would replace the button being pressed and drop a keyboard
+        // reader's focus back to the top of the page.
+        apply(asTable);
     });
 
-    // Called once the caller has finished drawing into `body`.
+    // Called once the caller has finished drawing into `body`, and not before:
+    // a chart drawn into a hidden element measures zero width.
     const applyView = () => apply(tableViews.has(id));
 
     return {card, body, tableWrap, applyView};
@@ -575,14 +606,15 @@ function bands(plot, count) {
     };
 }
 
-// Label every slot when they fit, every other when they don't — never rotated.
-function bandLabels(node, plot, band, count, labelAt) {
-    const step = band.width < 52 ? 2 : 1;
+// Label every slot when they fit, and every second, third or nth when they
+// don't — never rotated. Counted back from the last slot, which is the one the
+// reader is asking about, so its label is always there and never crowded.
+const LABEL_WIDTH = 52;
 
-    for (let index = 0; index < count; index += 1) {
-        if (index % step !== 0 && index !== count - 1) {
-            continue;
-        }
+function bandLabels(node, plot, band, count, labelAt) {
+    const step = Math.ceil(LABEL_WIDTH / band.width);
+
+    for (let index = (count - 1) % step; index < count; index += step) {
         svgText(node, band.centre(index), plot.bottom + 18, labelAt(index), {'text-anchor': 'middle'});
     }
 }
@@ -870,14 +902,17 @@ function renderPace(data) {
 
     all.sort((left, right) => String(left.date).localeCompare(String(right.date)));
 
-    if (!all.length) {
+    const paces = all.map(point => num(point.paceMinPerKm)).filter(value => value !== null);
+
+    // Runs can be listed with no pace on any of them, which leaves nothing to
+    // scale the panels by.
+    if (!paces.length) {
         makeEmpty(card.body, 'No runs with a pace in the feed yet.');
         makeEmpty(card.tableWrap, 'No runs with a pace in the feed yet.');
         card.applyView();
         return;
     }
 
-    const paces = all.map(point => num(point.paceMinPerKm)).filter(value => value !== null);
     const slowestPace = Math.max(...paces);
     const fastestPace = Math.min(...paces);
     const spread = Math.max(slowestPace - fastestPace, 0.5);
@@ -1250,7 +1285,14 @@ async function loadFeed({bust = false} = {}) {
 
         const data = await response.json();
 
-        render(data);
+        // Apart from the fetch's own failures: a TypeError out of the drawing
+        // code would otherwise be reported as a CORS problem.
+        try {
+            render(data);
+        } catch (cause) {
+            console.error(cause);
+            throw new Error('The feed loaded, but part of it could not be drawn. The browser console has the detail.');
+        }
         setStatus(`Built ${data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'from the feed'} · read at ${new Date().toLocaleTimeString()}`, 'success');
     } catch (error) {
         const detail = describeFailure(error);

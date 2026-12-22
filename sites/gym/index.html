@@ -15,8 +15,6 @@
     <meta name="theme-color" content="#0b1220">
     <meta name="color-scheme" content="dark">
 
-    <!-- viewport-fit=cover is what makes env(safe-area-inset-*) report real
-         numbers; without it the header sits under the notch. -->
     <!-- Open the connections the app is about to need while the HTML is still
          being parsed, rather than once ~150 kB of script has downloaded and
          run. `crossorigin` is not decoration: every call to these origins is a
@@ -27,6 +25,8 @@
     <link rel="preconnect" href="https://func-nygdev-api.azurewebsites.net" crossorigin>
     <link rel="preconnect" href="https://nygdevcdn.blob.core.windows.net" crossorigin>
 
+    <!-- viewport-fit=cover is what makes env(safe-area-inset-*) report real
+         numbers; without it the header sits under the notch. -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- The standard name is what Chrome reads; it warns when it finds only the
          Apple one. Older iOS still reads the Apple name, so keep both. -->

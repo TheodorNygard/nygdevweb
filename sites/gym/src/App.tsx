@@ -874,7 +874,7 @@ export function App() {
                                         blocks={blocks.blocks}
                                         blocksLoading={blocks.loading}
                                         sessions={history.sessions}
-                                        loadingMesoId={history.loading}
+                                        loadingMesoIds={history.loading}
                                         onLoadBlock={history.load}
                                         onOpen={(summary, mesocycle) => {
                                             const isCurrent = mesocycle.id === meso?.id;

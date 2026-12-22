@@ -43,7 +43,7 @@
     --on-accent-rgb: var(--bg-rgb);
 
     /* The accent as *text* on the dark background — eyebrows, row values,
-       the masthead mark. A bright accent can be to be both the fill of a
+       the masthead mark. A bright accent can be both the fill of a
        button and a word on near-black; a saturated purple is not, since a
        fill dark enough for white text on it is too dark to read as text
        itself. So the two are separate tokens, and only a theme that needs

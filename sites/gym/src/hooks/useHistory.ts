@@ -7,8 +7,12 @@ export interface HistoryState {
     /** What has been read so far, by mesocycle id. A missing key is unread. */
     sessions: Record<string, SessionSummary[]>;
 
-    /** The block being read, if one is. At most one is ever in flight. */
-    loading: string | null;
+    /**
+     * The blocks being read. Several at once is ordinary: opening a second
+     * block does not wait for the first, and each has to say for itself
+     * whether it is still on its way or could not be read.
+     */
+    loading: ReadonlySet<string>;
 
     error: string | null;
 
@@ -18,6 +22,9 @@ export interface HistoryState {
     /** Reads them again — after something wrote to that block. */
     reload: (mesoId: string) => void;
 }
+
+/** Stable, so clearing an already idle hook is not a render. */
+const IDLE: ReadonlySet<string> = new Set();
 
 /**
  * The sessions of a block, read when the block is opened.
@@ -36,7 +43,7 @@ export interface HistoryState {
  */
 export function useHistory(api: GymApi | null): HistoryState {
     const [sessions, setSessions] = useState<Record<string, SessionSummary[]>>({});
-    const [loading, setLoading] = useState<string | null>(null);
+    const [loading, setLoading] = useState<ReadonlySet<string>>(IDLE);
     const [error, setError] = useState<string | null>(null);
 
     // What is held, readable from a callback that was created before the last
@@ -57,7 +64,7 @@ export function useHistory(api: GymApi | null): HistoryState {
         held.current = {};
         latest.current = new Map();
         setSessions({});
-        setLoading(null);
+        setLoading(IDLE);
         setError(null);
     }, [api]);
 
@@ -71,7 +78,7 @@ export function useHistory(api: GymApi | null): HistoryState {
         const isLatest = () => latest.current.get(mesoId) === ticket;
 
         latest.current.set(mesoId, ticket);
-        setLoading(mesoId);
+        setLoading((current) => new Set(current).add(mesoId));
 
         try {
             const loaded = await api.sessions(mesoId);
@@ -84,7 +91,9 @@ export function useHistory(api: GymApi | null): HistoryState {
         } catch (cause) {
             if (isLatest()) setError(messageOf(cause));
         } finally {
-            if (isLatest()) setLoading((current) => (current === mesoId ? null : current));
+            if (isLatest()) {
+                setLoading((current) => new Set([...current].filter((id) => id !== mesoId)));
+            }
         }
     }, [api]);
 
