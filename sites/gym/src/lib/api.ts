@@ -24,6 +24,7 @@ import type {
     SwapPreference,
     Workout,
 } from './types';
+import { newUlid } from './ulid';
 
 /**
  * A failure the API described. `code` is the machine-readable `error` field —
@@ -131,6 +132,21 @@ export function messageOf(cause: unknown): string {
     return cause instanceof Error ? cause.message : String(cause);
 }
 
+/**
+ * How long a create that was never answered is remembered; see
+ * `GymApi.createOnce`. Long enough to read the message and tap again, short
+ * enough that the same request later is a new one.
+ */
+const RESEND_WINDOW_MS = 10 * 60_000;
+
+/**
+ * Whether a failed write may have landed anyway: no answer arrived, or the API
+ * gave up waiting on its database. A 4xx is an answer, and nothing was stored.
+ */
+function mayHaveLanded(cause: unknown): boolean {
+    return cause instanceof NetworkError || (cause instanceof ApiError && cause.status >= 500);
+}
+
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 interface Call {
@@ -149,6 +165,9 @@ interface Call {
  */
 export class GymApi {
     private readonly getToken: () => Promise<string>;
+
+    /** Creates that may have landed without an answer, by what they sent. */
+    private readonly unanswered = new Map<string, { id: string; until: number }>();
 
     constructor(getToken: () => Promise<string>) {
         this.getToken = getToken;
@@ -224,6 +243,33 @@ export class GymApi {
         }
 
         return payload as T;
+    }
+
+    /**
+     * A create that can be sent again without making a second copy.
+     *
+     * Blocks and templates have no natural key, so the id is what tells a
+     * resend from a second request: it is made here, and the API answers an id
+     * it has already stored with what it stored. When an attempt fails without
+     * saying whether it landed, its id is kept, and the same request sent again
+     * — the button tapped again under the error — goes out under the same id.
+     */
+    private async createOnce<T>(path: string, prefix: string, body: object): Promise<T> {
+        const key = `${path} ${JSON.stringify(body)}`;
+        const earlier = this.unanswered.get(key);
+        const id = earlier && earlier.until > Date.now() ? earlier.id : `${prefix}${newUlid()}`;
+
+        this.unanswered.delete(key);
+
+        try {
+            return await this.send<T>({ method: 'POST', path, body: { ...body, id } });
+        } catch (cause) {
+            if (mayHaveLanded(cause)) {
+                this.unanswered.set(key, { id, until: Date.now() + RESEND_WINDOW_MS });
+            }
+
+            throw cause;
+        }
     }
 
     /** Everything Today and the block map need, in one call. */
@@ -355,11 +401,11 @@ export class GymApi {
 
     /** Creating is also switching — the new block is current in the same transaction. */
     async createMesocycle(name: string, weeks: number, days: DayInput[]): Promise<Mesocycle> {
-        const body = await this.send<{ mesocycle: Mesocycle }>({
-            method: 'POST',
-            path: '/gym/mesocycles',
-            body: { name, weeks, days },
-        });
+        const body = await this.createOnce<{ mesocycle: Mesocycle }>(
+            '/gym/mesocycles',
+            '',
+            { name, weeks, days },
+        );
 
         return body.mesocycle;
     }
@@ -402,13 +448,13 @@ export class GymApi {
         return body.templates;
     }
 
-    /** Saves a day plan under a name. The API answers with the id it minted. */
+    /** Saves a day plan under a name. */
     async saveTemplate(name: string, plan: PlannedExercise[]): Promise<DayTemplate> {
-        const body = await this.send<{ template: DayTemplate }>({
-            method: 'POST',
-            path: '/gym/templates',
-            body: { name, plan },
-        });
+        const body = await this.createOnce<{ template: DayTemplate }>(
+            '/gym/templates',
+            'template_',
+            { name, plan },
+        );
 
         return body.template;
     }
