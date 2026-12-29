@@ -3,21 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>NygDev</title>
-    <meta name="description" content="Theodor Nygård – developer. Links and Foundry RPG server status.">
+    <meta name="description" content="Theodor Nygård – developer. Links and projects.">
     <meta property="og:title" content="NygDev">
-    <meta property="og:description" content="Theodor Nygård – developer. Links and Foundry RPG server status.">
+    <meta property="og:description" content="Theodor Nygård – developer. Links and projects.">
     <meta property="og:type" content="website">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="manifest" href="/site.webmanifest">
     <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5">
-    <!-- The status ping is the first thing main.js does. `crossorigin` is what
-         makes this connection one the ping can use: a cross-origin fetch sends
-         no credentials by default, and browsers keep those connections in a
-         pool of their own, apart from the credentialed one a bare preconnect
-         opens. -->
-    <link rel="preconnect" href="https://rpg.nygard.dev" crossorigin>
     <meta name="msapplication-TileColor" content="#9f00a7">
     <meta name="theme-color" content="#f8f9fa">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,11 +29,6 @@
             --light-text: #555;
             --background: #f8f9fa;
             --card-bg: #ffffff;
-            --success: #38b000;
-            --error: #e63946;
-            /* Muted sage/clay — reads green vs. red without shouting, on both fills */
-            --dice-online: #6fae87;
-            --dice-offline: #c9736e;
             --border-radius: 12px;
             --transition: all 0.3s ease;
             --shadow: 0 8px 30px rgba(0,0,0,0.05);
@@ -56,7 +45,6 @@
             --light-text: #d9d9d9;
             --background: #121212;
             --card-bg: #1e1e1e;
-            --success: #52b788;
             --shadow: 0 8px 30px rgba(0,0,0,0.2);
             --shadow-hover: 0 10px 40px rgba(0,0,0,0.3);
         }
@@ -160,7 +148,7 @@
             width: 100%;
         }
 
-        .button:hover {
+        .button:not(:disabled):hover {
             background-color: var(--primary-dark);
             color: white;
             transform: translateY(-2px);
@@ -168,7 +156,15 @@
 
         }
 
-        .button:active {transform: translateY(0);}
+        .button:not(:disabled):active {transform: translateY(0);}
+
+        /* The Foundry placeholder, while the server is parked. */
+        .button:disabled {
+            background-color: color-mix(in srgb, var(--text) 12%, var(--card-bg));
+            color: var(--light-text);
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
 
         .button:focus-visible,
         .theme-switch:focus-visible {
@@ -189,16 +185,6 @@
         }
 
         .theme-switch:hover {transform: rotate(30deg);}
-
-        .status {
-            margin-top: 20px;
-            font-size: 0.9rem;
-            height: 20px;
-            transition: var(--transition);
-        }
-
-        .success {color: var(--success);}
-        .error {color: var(--error);}
 
         .footer {
             display: flex;
@@ -239,38 +225,6 @@
             outline-offset: 2px;
         }
 
-        .spinner {
-            display: none;
-            width: 20px;
-            height: 20px;
-            border: 3px solid rgba(255,255,255,.3);
-            border-radius: 50%;
-            border-top-color: currentColor;
-            animation: spin 1s ease-in-out infinite;
-            margin-right: 10px;
-        }
-
-        .button.loading .spinner {display: inline-block;}
-
-        /* The die itself carries the server state: it tumbles while we check,
-           then settles on green (online) or red (offline). */
-        .dice {
-            font-size: 1.2rem;
-            transition: color 0.3s ease;
-        }
-
-        .is-checking .dice {animation: roll 0.9s ease-in-out infinite;}
-        .is-online .dice {color: var(--dice-online);}
-        .is-offline .dice {color: var(--dice-offline);}
-
-        @keyframes spin {to {transform: rotate(360deg);}}
-
-        @keyframes roll {
-            0% {transform: rotate(0) scale(1);}
-            50% {transform: rotate(180deg) scale(1.15);}
-            100% {transform: rotate(360deg) scale(1);}
-        }
-
         @keyframes fadeIn {
             from {opacity: 0; transform: translateY(20px);}
             to {opacity: 1; transform: translateY(0);}
@@ -282,7 +236,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *, .container, .spinner, .dice {
+            *, .container {
                 animation: none !important;
                 transition: none !important;
             }
@@ -347,14 +301,11 @@
                 Marathon
             </a>
 
-            <button class="button is-checking" id="foundryButton" disabled>
-                <span class="spinner"></span>
-                <svg class="icon dice" aria-hidden="true"><use href="#dice-d20-icon"></use></svg>
-                <span id="buttonText">Checking status...</span>
+            <button class="button" disabled>
+                <svg class="icon" aria-hidden="true"><use href="#dice-d20-icon"></use></svg>
+                Foundry RPG (offline)
             </button>
         </div>
-
-        <div id="status" class="status" aria-live="polite"></div>
 
         <div class="footer">
             <span><span id="year"></span> Theodor</span>
