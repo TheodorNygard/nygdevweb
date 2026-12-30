@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- icon.svg without the garage, for tab size. Edges sit on multiples of 32, one pixel in a 16 px tab. -->
+  <rect width="512" height="512" rx="113" fill="#B3302A"/>
+  <path fill="#F4F1EA" d="M256 96 64 288v128h160v-96h64v96h160V288l-32-32V96h-64v96z"/>
+</svg>
