@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Edges sit on multiples of 32, one pixel in a 16 px tab. -->
-  <rect width="512" height="512" rx="113" fill="#B3302A"/>
-  <path fill="#F4F1EA" d="M400 96v80l-40-40-120 120v8l96 70v82h144V256l-32-32V96z"/>
-  <path fill="#F4F1EA" d="M304 416v-68l-136-100L32 348v68h48v-64h176v64z"/>
-</svg>
