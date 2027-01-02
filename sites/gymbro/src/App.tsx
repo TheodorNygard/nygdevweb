@@ -12,6 +12,7 @@ import { seriesOf } from './lib/analytics';
 import { FREE_RANGE_DAYS } from './lib/freestanding';
 import {
     currentWeek,
+    dialogOpen,
     findExercise,
     GymApi,
     loadOf,
@@ -24,6 +25,7 @@ import {
     useGyms,
     useHistory,
     useLibrary,
+    useReturn,
     useSwaps,
     useTemplates,
     useTheme,
@@ -296,6 +298,26 @@ export function App() {
 
         return () => window.removeEventListener('beforeunload', onBeforeUnload);
     }, [anyDirty]);
+
+    // Coming back to a tab left open reads the block list again: what the phone
+    // has logged since shows, and the stars, swaps, gyms and profile that ride
+    // along on it are current before anything here writes them back whole. The
+    // sessions follow from its counts; see `reconciled`.
+    //
+    // Not over an unsaved draft. A sign-in that has run out is renewed by
+    // leaving the page, and a "leave site?" nobody asked for, over half a plan,
+    // is a worse welcome than a list from this morning.
+    useReturn(() => {
+        if (anyDirty) return;
+
+        // The Library's form is typed into the page rather than a dialog, so
+        // being on that view is what says there may be something in it.
+        if (view !== 'library' && !dialogOpen()) auth.allowEarlyRenewal();
+
+        blocks.reload();
+
+        if (freeOpened) free.reload();
+    });
 
     // What deleting the block would take with it, from its own sessions. Null
     // until they have been read, and the confirmation waits on it. Drafts

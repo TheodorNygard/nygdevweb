@@ -12,6 +12,11 @@ import { useEffect, useRef, type RefObject } from 'react';
  */
 const stack: object[] = [];
 
+/** Whether any dialog is open — and with it, whatever has been typed into one. */
+export function dialogOpen(): boolean {
+    return stack.length > 0;
+}
+
 /** What Tab can land on. Disabled controls and `tabindex="-1"` are skipped, as the browser skips them. */
 const FOCUSABLE = [
     'a[href]',

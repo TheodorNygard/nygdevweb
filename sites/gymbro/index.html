@@ -24,10 +24,11 @@
     <link rel="preconnect" href="https://func-nygdev-api.azurewebsites.net" crossorigin>
     <link rel="preconnect" href="https://nygdevcdn.blob.core.windows.net" crossorigin>
 
-    <!-- No warm ping here, so the first API call waits on MSAL asking Entra
-         for a token. Resolving Entra's name now takes a DNS round trip off
-         that. A lookup rather than a preconnect: MSAL reaches Entra both by
-         iframe and by fetch, and the two do not share a connection pool. -->
+    <!-- The first API call waits on MSAL asking Entra for a token. Resolving
+         Entra's name now takes a DNS round trip off that. A lookup rather than
+         a preconnect: MSAL reaches Entra by fetch to renew and by navigation
+         once the session is a day old, and the two do not share a connection
+         pool. -->
     <link rel="dns-prefetch" href="https://login.microsoftonline.com">
 
     <meta name="viewport" content="width=device-width, initial-scale=1">

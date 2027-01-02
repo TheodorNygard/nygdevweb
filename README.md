@@ -666,7 +666,10 @@ seconds — the API's own ten-second budget, plus room for a cold start — and 
 that runs past them is a network failure like any other: retried, counted in
 the header, and safe to retry for the same reason as the rest. So is a body
 that stops arriving after its headers did, since the write it answers may well
-have landed.
+have landed. And so is a **token that could not be renewed** for want of a
+connection: an access token lasts about as long as a workout, so renewing one
+with no signal is an ordinary way for a set to fail, and `getToken` reports it
+as the network failure it is rather than as a broken sign-in.
 
 **A cell can hold more than one session.** Sessions are keyed on the calendar
 date, not on `(meso, week, dayIndex)`, so tapping Start on a day already logged
@@ -840,8 +843,8 @@ npm run preview   # serve the built dist/ over HTTP
 | --- | --- |
 | `index.html` | The shell. One `<div id="root">`, the module script Vite rewrites at build time, and the `viewport-fit=cover` that makes `env(safe-area-inset-*)` report real numbers |
 | `auth.html` | MSAL's redirect URI. Loads `src/auth.ts` and nothing else — every sign-in and renewal comes back from Entra through it before the app loads, so the app stays off it |
-| `src/lib/` | No React: the typed API client and its wire types, the block/session maths (targets, swaps) and the local session totals, formatting, the steps and bounds a set is composed from, the exercise library and its swap suggestions, the built-in day templates, the identity config and MSAL instance, the renewal-redirect guard, the AADSTS error map, the held copy of the current block, the themes |
-| `src/hooks/` | `useAuth` (all MSAL interaction), `useResource` (one API read with its loading/error state, shared by `useBlock` and `useBlocks`), `useSession` (the guarded writes), `useHistory` (another block's sessions, read when it is opened), `useLastSets`, `useTemplates` (the two template lists and their writes), `useCustomExercises` (your own exercises, merged into the library), `useFavorites` (the starred and recently used exercises, and the context the pickers read them from), `useDialog` (Escape, focus and the Tab trap for every sheet), `useDragReorder`, `useLibrary`, `useTheme` |
+| `src/lib/` | No React: the typed API client and its wire types, the block/session maths (targets, swaps) and the local session totals, formatting, the steps and bounds a set is composed from, the exercise library and its swap suggestions, the built-in day templates, the identity config and MSAL instance, the renewal-redirect guard, the AADSTS error map, the call that wakes the API, the held copy of the current block, the themes |
+| `src/hooks/` | `useAuth` (all MSAL interaction), `useResource` (one API read with its loading/error state, shared by `useBlock` and `useBlocks`), `useSession` (the guarded writes), `useHistory` (another block's sessions, read when it is opened), `useLastSets`, `useTemplates` (the two template lists and their writes), `useCustomExercises` (your own exercises, merged into the library), `useFavorites` (the starred and recently used exercises, and the context the pickers read them from), `useDialog` (Escape, focus and the Tab trap for every sheet), `useReturn` (reading again on coming back to the app), `useUpdateCheck`, `useDragReorder`, `useLibrary`, `useTheme` |
 | `src/screens/` | Intro, Today, Plan, History, Session, Done |
 | `src/components/` | The tab bar, the masthead (and its theme switch), the bottom sheets — day, block, day plan, templates, exercise picker (add and swap), set editor, finish — the stepper, the drag handle, the intro's effort graph, the banner, the sign-in gate |
 | `public/` | Copied to the deployed root untouched: favicons, the web manifest, `404.html` and its stylesheet, and `staticwebapp.config.json` |
@@ -880,6 +883,14 @@ button. It never reloads by itself, and stays silent offline and in `vite dev`.
 It is also why `connect-src` names `'self'`. Without it the browser refuses the
 fetch, and a check that is silent when it fails looks exactly like one that
 found nothing new.
+
+**What is on screen goes stale the same way**, so `useReturn` reads it again on
+coming back after five minutes or more away — in the planner too, except over
+an unsaved draft. More than the screen depends on it: the stars, the swaps and
+the gyms are saved as whole lists, so adding one to this morning's copy would
+take back whatever was added on the other device since. It wakes the API before
+it reads, and while there is no connection it does nothing at all; the read is
+still owed, and happens when the phone comes back online.
 
 **Neither `npm run dev` nor `npm run preview` carries the CSP.** Those headers
 come from `staticwebapp.config.json`, and only Azure reads that file — Vite
@@ -1000,11 +1011,21 @@ first-party during a top-level navigation, so an account still signed in comes
 back without being shown anything, with a fresh token and a fresh refresh token.
 A relog, taken before the user has waited for one.
 
+**And it is taken early, when there is a quiet moment for it.** The trip takes
+the page with it, so a set logged at the 24-hour mark was lost on the way out —
+and for anyone who trains at about the same time each day, that mark falls
+halfway through the next workout. So while the page is loading, and on coming
+back to the app with nothing open, a session with less than three hours left
+goes to Entra then rather than waiting for the end. That is MSAL's own
+`refreshTokenExpirationOffsetSeconds`, set on those requests and no others.
+Mid-workout nothing moves before it has to.
+
 | Failure | What it means | What `getToken` does |
 | --- | --- | --- |
 | `InteractionRequiredAuthError` | usually `refresh_token_expired` or `no_tokens_found` — a session left overnight. Also Entra wanting consent, MFA or Conditional Access | `acquireTokenRedirect` for the signed-in account |
 | `invalid_grant` | the refresh token was rejected rather than expired: a password change, a revoked session, a new policy. Not an `InteractionRequiredAuthError`, because the token endpoint answered | the same redirect, which is what sorts out whether it can still be silent |
-| anything else | a network failure, a server error, a misconfiguration | the banner, with the `AADSTS` fix where there is one |
+| no connection — `post_request_failed`, `no_network_connectivity`, or either of the above while the browser is offline | nothing about the session: Entra was never asked | a `NetworkError`, so a set being logged waits and is retried. Never the redirect, which offline would leave the app for the browser's own error page |
+| anything else | a server error, a misconfiguration | the banner, with the `AADSTS` fix where there is one |
 
 `claimRenewalRedirect` in `src/lib/renewal.ts` keeps that from becoming a page
 that bounces to Entra and back on a loop under a thumb halfway through logging a
@@ -1143,7 +1164,9 @@ every block in full — weeks, days, and the plan hanging off each day — plus
 `isCurrent`, so `GET /gym/mesocycles/current` would be the current block a
 second time. Sessions are read per block, when a block is looked at, and then
 held: they come from a phone that is not being used while a plan is being
-written at a desk.
+written at a desk. Coming back to the tab reads the list again (`useReturn`,
+shared with the logger), and a block whose session count has changed is read
+again with it.
 
 Analytics needs one thing more, and asks for it in one call. Nothing on a
 session's totals says which exercise the volume came from, so a chart of one
@@ -1235,8 +1258,8 @@ hooks through a `@gym` alias declared in both `vite.config.ts` and
 the AADSTS error map, `useAuth`, `useResource`, `useHistory` (a block's
 sessions, read once and held), `useLibrary`, `useTemplates`, `useDragReorder`,
 `useDialog` (Escape for the top modal only, focus in and back, Tab kept inside),
-`useCustomExercises`, `useFavorites` and `useTheme` all live once, in
-`sites/gym/src`.
+`useReturn`, `useCustomExercises`, `useFavorites` and `useTheme` all live once,
+in `sites/gym/src`.
 
 That is the point of `lib/types.ts` being written as a transcription of the API
 rather than as what the screens want: a route that changes shape becomes a type

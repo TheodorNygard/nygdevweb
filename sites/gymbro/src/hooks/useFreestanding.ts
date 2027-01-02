@@ -20,6 +20,7 @@ export interface FreestandingState {
 
     loading: boolean;
     error: string | null;
+    reload: () => void;
 }
 
 const NONE: DatedSession[] = [];
@@ -72,5 +73,6 @@ export function useFreestanding(api: GymApi | null): FreestandingState {
         to,
         loading: api !== null && resource.loading,
         error: resource.error,
+        reload: resource.reload,
     };
 }
