@@ -1503,10 +1503,10 @@ code produces it.
 
 The one inline script Azure did serve on these domains was its stock 404 page,
 which comes from Microsoft's edge without the headers in
-`staticwebapp.config.json`. `sites/run/`, `sites/gym/` and `sites/gymbro/` now
-ship their own `404.html`, wired up through `responseOverrides`, so 404s are
-first-party and carry the same policy as the rest of the site. Those pages are
-deliberately script-free — the theme follows the OS instead of a toggle — so
-there is nothing on them for the policy to have an opinion about. The two React
-sites' pages also link their stylesheet instead of inlining it, which is what
-lets their `style-src` be plain `'self'`.
+`staticwebapp.config.json`. All four sites now ship their own `404.html`, wired
+up through `responseOverrides`, so 404s are first-party and carry the same
+policy as the rest of the site. Those pages are deliberately script-free — the
+theme follows the OS instead of a toggle — so there is nothing on them for the
+policy to have an opinion about. The two React sites' pages also link their
+stylesheet instead of inlining it, which is what lets their `style-src` be plain
+`'self'`.
