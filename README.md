@@ -877,6 +877,9 @@ visible, and on returning to the foreground once ten have passed, it fetches
 `/index.html` with `no-store` and compares its hashed entry script to the one
 running. A difference shows an *Update available* banner with a **Reload**
 button. It never reloads by itself, and stays silent offline and in `vite dev`.
+It is also why `connect-src` names `'self'`. Without it the browser refuses the
+fetch, and a check that is silent when it fails looks exactly like one that
+found nothing new.
 
 **Neither `npm run dev` nor `npm run preview` carries the CSP.** Those headers
 come from `staticwebapp.config.json`, and only Azure reads that file — Vite
@@ -927,7 +930,7 @@ that failed at runtime.
 
 | Header | Here | Elsewhere | Why |
 | --- | --- | --- | --- |
-| `connect-src` | `login.microsoftonline.com`, `func-nygdev-api.azurewebsites.net`, `nygdevcdn.blob.core.windows.net` | the blob endpoint | Sign-in, the API, and the two CDN files — the exercise library and the built-in day templates. Three origins and no more; an exfiltration path would have to change this file to exist. |
+| `connect-src` | `'self'`, `login.microsoftonline.com`, `func-nygdev-api.azurewebsites.net`, `nygdevcdn.blob.core.windows.net` | the blob endpoint | The update check, sign-in, the API, and the two CDN files — the exercise library and the built-in day templates. This origin and three others, and no more; an exfiltration path would have to change this file to exist. |
 | `frame-src` | `'self'`, `login.microsoftonline.com` | absent | MSAL's hidden-iframe path for silent renewal, and it takes both. The frame navigates to Entra first, then Entra redirects it to the redirect URI — which since v5 is this origin's own `/auth.html`. `frame-src` is checked on every navigation the frame makes, not just the first, so Entra on its own gets as far as the authorize call and then blocks the response on the way back. **`getToken` no longer takes that path** (see below), so these two directives are now belt-and-braces rather than load-bearing — kept because they cost nothing and are the difference between a working fallback and a nameless timeout if one is ever wanted again. |
 | `frame-ancestors` | `'none'`, but `'self'` on `/auth.html` | `'none'` | The other half of that iframe, and the same note applies. Entra redirects it back to the redirect URI, and a blanket `'none'` — with `X-Frame-Options: DENY` alongside it — blocks that even same-origin, which is the same nameless timeout. Relaxed on the bridge page only; the app itself stays unframeable. |
 | `font-src` | `'self'` | absent | The two self-hosted typefaces. `default-src 'none'` means an unlisted `font-src` is `none`, and the app would silently fall back to system fonts. |
@@ -1425,11 +1428,12 @@ allow. Layout work is done against fixtures instead.
 
 ### Where this site's CSP differs from the logger's
 
-Almost nowhere: the same `default-src 'none'` policy, the same three
-`connect-src` origins (Entra, the function app, the CDN), the same `/auth.html`
-route override that admits `frame-ancestors 'self'` for MSAL's renewal iframe.
-The one difference is `manifest-src`, which is absent because this site ships no
-web manifest — a planner is not installed to a home screen.
+Almost nowhere: the same `default-src 'none'` policy, the same three outside
+origins in `connect-src` (Entra, the function app, the CDN), the same
+`/auth.html` route override that admits `frame-ancestors 'self'` for MSAL's
+renewal iframe. What is absent is what an installed app needs, since a planner
+is not installed to a home screen: `manifest-src`, because this site ships no
+web manifest, and `'self'` in `connect-src`, because it has no update check.
 
 ### What has to exist on the Azure and Entra side
 
