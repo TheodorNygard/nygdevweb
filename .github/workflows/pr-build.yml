@@ -3,9 +3,6 @@ name: PR build
 # Builds gym and gymbro, and syntax-checks the two sites that have no build, on
 # each PR into master, so a PR shows whether it breaks a site before merging it
 # deploys. The deploy workflows only run after merge.
-#
-# Dependabot PRs for minor and patch updates are then merged here, once all
-# three jobs pass. Majors are left for a human.
 on:
   pull_request:
     branches: [master]
@@ -23,6 +20,7 @@ jobs:
   # would notice a script that does not parse before it is live.
   static:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
 
@@ -34,6 +32,7 @@ jobs:
   # Same steps as deploy-gym.yml up to the deploy.
   gym:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -56,6 +55,7 @@ jobs:
   # files resolve their imports from sites/gym/node_modules.
   gymbro:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -78,40 +78,3 @@ jobs:
       - name: Build
         working-directory: sites/gymbro
         run: npm run build
-
-  automerge:
-    needs: [static, gym, gymbro]
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-      actions: write
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GH_REPO: ${{ github.repository }}
-      PR_URL: ${{ github.event.pull_request.html_url }}
-    steps:
-      - id: meta
-        uses: dependabot/fetch-metadata@v3
-
-      # --match-head-commit: merge only the commit that was just built. If
-      # Dependabot rebased in the meantime, that push starts a new run.
-      #
-      # A merge made with GITHUB_TOKEN does not fire the push-triggered deploys,
-      # so the ones whose paths the PR touched are dispatched on master
-      # explicitly. A change to sites/gym ships gymbro too, which builds from it.
-      - name: Merge and deploy
-        if: >-
-          steps.meta.outputs.update-type == 'version-update:semver-minor' ||
-          steps.meta.outputs.update-type == 'version-update:semver-patch'
-        run: |
-          files=$(gh pr diff "$PR_URL" --name-only)
-          gh pr merge "$PR_URL" --merge --match-head-commit "${{ github.event.pull_request.head.sha }}"
-
-          if grep -q '^sites/gym/' <<<"$files"; then
-            gh workflow run deploy-gym.yml --ref master
-          fi
-          if grep -qE '^sites/(gym|gymbro)/' <<<"$files"; then
-            gh workflow run deploy-gymbro.yml --ref master
-          fi
