@@ -5,6 +5,7 @@ import { GymsModal } from '../components/GymsModal';
 import { catalogue } from '../lib/groups';
 import {
     missingAt,
+    searchMatch,
     type CustomExercise,
     type CustomExercisesState,
     type ExerciseLibrary,
@@ -103,7 +104,7 @@ export function LibraryScreen({
     const yours = new Set(custom.exercises.map((exercise) => exercise.name));
     const rows = catalogue(library, knownNames, yours);
     const filters = ['All', ...(library?.equipment ?? [])];
-    const needle = query.trim().toLowerCase();
+    const needle = query.trim();
 
     const gym = gyms.current;
     const described = new Map<string, LibraryExercise>(
@@ -118,10 +119,12 @@ export function LibraryScreen({
         return exercise ? missingAt(exercise, gym) : [];
     };
 
+    // Searched as both pickers search — every word typed, in any order — so a
+    // name that finds an exercise there finds it here. See `searchMatch`.
     const matching = rows.filter((exercise) => (
         (equipment === 'All' || exercise.equipment === equipment)
         && (!starredOnly || favorites.isFavorite(exercise.name))
-        && (!needle || exercise.name.toLowerCase().includes(needle))
+        && searchMatch(exercise.name, needle) === 'full'
     ));
 
     // A search is never filtered by the gym: the rows it finds that the gym

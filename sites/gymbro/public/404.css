@@ -1,6 +1,8 @@
 :root {
     color-scheme: light;
     --primary: #4361ee;
+    /* Text on --primary. White on the dark theme's cyan is 1.9:1. */
+    --on-primary: white;
     --secondary: #7209b7;
     --text: #2b2d42;
     --light-text: #555;
@@ -15,6 +17,7 @@
     :root {
         color-scheme: dark;
         --primary: #4cc9f0;
+        --on-primary: #10202a;
         --secondary: #f72585;
         --text: #f8f9fa;
         --light-text: #d9d9d9;
@@ -75,7 +78,7 @@ p {color: var(--light-text);}
     margin-top: 25px;
     padding: 12px 20px;
     font-weight: 700;
-    color: white;
+    color: var(--on-primary);
     background-color: var(--primary);
     text-decoration: none;
     border-radius: var(--border-radius);

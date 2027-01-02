@@ -76,13 +76,17 @@ export { useTemplates, type TemplatesState } from '@gym/hooks/useTemplates';
 
 export { reordered, useDragReorder } from '@gym/hooks/useDragReorder';
 
-export { useDialog } from '@gym/hooks/useDialog';
+export { dialogOpen, useDialog } from '@gym/hooks/useDialog';
+
+export { useReturn } from '@gym/hooks/useReturn';
 
 export { setsIn } from '@gym/lib/templates';
 
 export { useTheme } from '@gym/hooks/useTheme';
 
 export { applyTheme, readTheme, THEMES, type Theme } from '@gym/lib/theme';
+
+export { wakeApi } from '@gym/lib/wake';
 
 export { useResource, type Resource } from '@gym/hooks/useResource';
 

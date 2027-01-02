@@ -52,6 +52,15 @@ export function isRejectedRefreshToken(error: unknown): boolean {
     return hasCode(error, 'invalid_grant');
 }
 
+/**
+ * Whether the request for a token never got through — no signal, a captive
+ * portal — as opposed to being answered with a refusal. Entra has said nothing
+ * in that case, so nothing is known to be wrong with the sign-in.
+ */
+export function isUnreachable(error: unknown): boolean {
+    return hasCode(error, 'post_request_failed') || hasCode(error, 'no_network_connectivity');
+}
+
 export interface AuthErrorDetail {
     code: string;
     message: string;

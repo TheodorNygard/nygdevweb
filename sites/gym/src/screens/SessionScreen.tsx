@@ -26,6 +26,7 @@ import {
     RPE_MIN,
     WEIGHT_STEP,
     clamp,
+    toWeight,
 } from '../lib/steps';
 import type { ExerciseLibrary, PlannedExercise, WorkSet, Workout } from '../lib/types';
 
@@ -562,8 +563,12 @@ export function SessionScreen({
         // bar as the only thing left to press.
         if (index === null) return;
 
+        // The stylesheet's reduced-motion rule reaches animations and
+        // transitions, and not a scroll asked for from here.
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
         rowElements.current.get(index)?.scrollIntoView({
-            behavior: 'smooth',
+            behavior: still ? 'auto' : 'smooth',
             block: 'center',
         });
     });
@@ -847,21 +852,15 @@ export function SessionScreen({
                                             label={weightLabel(load)}
                                             value={num(values.weightKg)}
                                             onDecrease={() => adjust(entryIndex, {
-                                                weightKg: Math.max(
-                                                    0,
-                                                    values.weightKg - WEIGHT_STEP,
-                                                ),
+                                                weightKg: toWeight(values.weightKg - WEIGHT_STEP),
                                             })}
                                             onIncrease={() => adjust(entryIndex, {
-                                                weightKg: Math.min(
-                                                    MAX_WEIGHT_KG,
-                                                    values.weightKg + WEIGHT_STEP,
-                                                ),
+                                                weightKg: toWeight(values.weightKg + WEIGHT_STEP),
                                             })}
                                             canDecrease={values.weightKg > 0}
                                             canIncrease={values.weightKg < MAX_WEIGHT_KG}
                                             onValue={(weightKg) => adjust(entryIndex, {
-                                                weightKg: clamp(weightKg, 0, MAX_WEIGHT_KG),
+                                                weightKg: toWeight(weightKg),
                                             })}
                                         />
                                         <Stepper

@@ -1,11 +1,17 @@
 // The prototype's formatting rules, kept as functions so every screen renders a
 // number the same way. Transcribed from `GymLog Graphite v2.dc.html`.
 
-import type { Load } from './types';
+import type { Load, WorkSet } from './types';
 
-/** Integers plain, halves to one decimal: 100, not 100.0; 7.5, not 7.50. */
+/**
+ * A number with the decimals it has and no more: 100, not 100.0; 7.5, not 7.50.
+ *
+ * Two at most, and not one. 61.25 kg is a bar with the smallest plates on it,
+ * and shown as 61.3 it was also *saved* as 61.3: the keypad and the profile
+ * form both open on this text and read it back.
+ */
 export function num(value: number): string {
-    return Number.isInteger(value) ? String(value) : value.toFixed(1);
+    return String(Math.round(value * 100) / 100);
 }
 
 /** Volume, in tonnes past a thousand kilos so the number stays four characters. */
@@ -175,6 +181,24 @@ export function repsText(reps: number, perSide: boolean): string {
 /** A whole set as it reads for its exercise: `60 kg × 8`, `20 kg each × 10/side`. */
 export function setText(set: { weightKg: number; reps: number }, load: Load, perSide: boolean): string {
     return `${weightText(set.weightKg, load)} × ${repsText(set.reps, perSide)}`;
+}
+
+/**
+ * An exercise's sets in one line, for a sheet that lists a whole workout:
+ * `3 × 8 · 80 kg`. Null when nothing was logged.
+ *
+ * Read off the working sets. The first set is usually a warm-up, and five sets
+ * summed up by it — `5 × 10 · 40 kg` — describe a lift nobody did. Warm-ups
+ * are what there is to say only when they are all there is.
+ */
+export function setsText(sets: readonly WorkSet[], load: Load, perSide: boolean): string | null {
+    const working = sets.filter((set) => !isWarmUpRpe(set.rpe));
+    const shown = working.length > 0 ? working : sets;
+    const first = shown[0];
+
+    return first
+        ? `${shown.length} × ${repsText(first.reps, perSide)} · ${weightText(first.weightKg, load)}`
+        : null;
 }
 
 /** What each way of counting a weight is called in a sentence, for an exercise's page. */

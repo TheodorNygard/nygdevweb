@@ -14,12 +14,14 @@ import { useAuth } from './hooks/useAuth';
 import { useBlock } from './hooks/useBlock';
 import { useBlocks } from './hooks/useBlocks';
 import { useCustomExercises } from './hooks/useCustomExercises';
+import { dialogOpen } from './hooks/useDialog';
 import { FavoritesContext, useFavorites, type FavoritesState } from './hooks/useFavorites';
 import { GymsContext, useGyms, type GymsState } from './hooks/useGyms';
 import { useHistory } from './hooks/useHistory';
 import { useLastSets } from './hooks/useLastSets';
 import { useLibrary } from './hooks/useLibrary';
 import { RECENT_DAYS, useRecentSessions } from './hooks/useRecentSessions';
+import { useReturn } from './hooks/useReturn';
 import { useSession } from './hooks/useSession';
 import { SwapsContext, useSwaps, type SwapsState } from './hooks/useSwaps';
 import { useTemplates } from './hooks/useTemplates';
@@ -350,6 +352,20 @@ export function App() {
 
     const [planBusy, setPlanBusy] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
+
+    // Coming back to the app after a while reads again whatever has been read.
+    // The writes need it as much as the screens do; see `useReturn`.
+    useReturn(() => {
+        if (session.workout === null && planDraft === null && !dialogOpen()) {
+            auth.allowEarlyRenewal();
+        }
+
+        block.reload();
+
+        if (opened.plan || opened.history) blocks.reload();
+
+        if (wantRecent) recent.reload();
+    });
 
     useEffect(() => {
         if (!block.block || weekSettled) return;
@@ -995,6 +1011,7 @@ export function App() {
                         label={dayLabel(openDay.block ?? meso, openDay.dayIndex)}
                         plan={(openDay.block ?? meso)?.days[openDay.dayIndex]?.plan ?? []}
                         weeks={(openDay.block ?? meso)?.weeks ?? openDay.week}
+                        library={library}
                         sessions={cell}
                         selectedId={daySessionId}
                         detail={dayDetail}
@@ -1036,6 +1053,7 @@ export function App() {
                 {openFree && screen === 'tabs' ? (
                     <FreeSessionSheet
                         session={openFree}
+                        library={library}
                         busy={session.busy}
                         onResume={(sessionId) => { void resume(sessionId); }}
                         onEdit={(sessionId) => { void resume(sessionId); }}

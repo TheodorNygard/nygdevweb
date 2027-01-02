@@ -1,12 +1,16 @@
 import { useState } from 'react';
 
 import { Sheet } from './Sheet';
-import { kg, num, rpeLabel, sessionDateLabel, sessionOrdinal } from '../lib/format';
-import type { DatedSession } from '../lib/types';
+import { kg, rpeLabel, sessionDateLabel, sessionOrdinal, setsText } from '../lib/format';
+import { findExercise, loadOf } from '../lib/library';
+import type { DatedSession, ExerciseLibrary } from '../lib/types';
 
 interface FreeSessionSheetProps {
     /** One row of the date-range list, sets included. */
     session: DatedSession;
+
+    /** What the weight on a logged set means, and whether its reps are each side's. */
+    library: ExerciseLibrary | null;
     busy: boolean;
     onResume: (sessionId: string) => void;
     onEdit: (sessionId: string) => void;
@@ -25,6 +29,7 @@ interface FreeSessionSheetProps {
  */
 export function FreeSessionSheet({
     session,
+    library,
     busy,
     onResume,
     onEdit,
@@ -64,15 +69,17 @@ export function FreeSessionSheet({
             {(session.entries ?? []).length > 0 ? (
                 <div className="lines">
                     {(session.entries ?? []).map((entry, index) => {
-                        const first = entry.sets[0];
+                        const described = findExercise(library, entry.exerciseName);
 
                         return (
                             <div className="line" key={`${entry.exerciseName}-${index}`}>
                                 <span className="line__name">{entry.exerciseName}</span>
                                 <span className="line__detail">
-                                    {first
-                                        ? `${entry.sets.length} × ${num(first.reps)} · ${num(first.weightKg)}kg`
-                                        : 'no sets'}
+                                    {setsText(
+                                        entry.sets,
+                                        loadOf(described),
+                                        described?.perSide === true,
+                                    ) ?? 'no sets'}
                                 </span>
                             </div>
                         );

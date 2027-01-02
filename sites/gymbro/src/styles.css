@@ -2374,10 +2374,6 @@ a:hover {
     text-align: left;
 }
 
-.pick--alt {
-    background: rgba(255, 255, 255, 0.02);
-}
-
 .pick:hover {
     background: var(--row-hover);
 }

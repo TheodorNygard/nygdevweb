@@ -666,7 +666,10 @@ seconds — the API's own ten-second budget, plus room for a cold start — and 
 that runs past them is a network failure like any other: retried, counted in
 the header, and safe to retry for the same reason as the rest. So is a body
 that stops arriving after its headers did, since the write it answers may well
-have landed.
+have landed. And so is a **token that could not be renewed** for want of a
+connection: an access token lasts about as long as a workout, so renewing one
+with no signal is an ordinary way for a set to fail, and `getToken` reports it
+as the network failure it is rather than as a broken sign-in.
 
 **A cell can hold more than one session.** Sessions are keyed on the calendar
 date, not on `(meso, week, dayIndex)`, so tapping Start on a day already logged
@@ -840,8 +843,8 @@ npm run preview   # serve the built dist/ over HTTP
 | --- | --- |
 | `index.html` | The shell. One `<div id="root">`, the module script Vite rewrites at build time, and the `viewport-fit=cover` that makes `env(safe-area-inset-*)` report real numbers |
 | `auth.html` | MSAL's redirect URI. Loads `src/auth.ts` and nothing else — every sign-in and renewal comes back from Entra through it before the app loads, so the app stays off it |
-| `src/lib/` | No React: the typed API client and its wire types, the block/session maths (targets, swaps) and the local session totals, formatting, the steps and bounds a set is composed from, the exercise library and its swap suggestions, the built-in day templates, the identity config and MSAL instance, the renewal-redirect guard, the AADSTS error map, the held copy of the current block, the themes |
-| `src/hooks/` | `useAuth` (all MSAL interaction), `useResource` (one API read with its loading/error state, shared by `useBlock` and `useBlocks`), `useSession` (the guarded writes), `useHistory` (another block's sessions, read when it is opened), `useLastSets`, `useTemplates` (the two template lists and their writes), `useCustomExercises` (your own exercises, merged into the library), `useFavorites` (the starred and recently used exercises, and the context the pickers read them from), `useDialog` (Escape, focus and the Tab trap for every sheet), `useDragReorder`, `useLibrary`, `useTheme` |
+| `src/lib/` | No React: the typed API client and its wire types, the block/session maths (targets, swaps) and the local session totals, formatting, the steps and bounds a set is composed from, the exercise library and its swap suggestions, the built-in day templates, the identity config and MSAL instance, the renewal-redirect guard, the AADSTS error map, the call that wakes the API, the held copy of the current block, the themes |
+| `src/hooks/` | `useAuth` (all MSAL interaction), `useResource` (one API read with its loading/error state, shared by `useBlock` and `useBlocks`), `useSession` (the guarded writes), `useHistory` (another block's sessions, read when it is opened), `useLastSets`, `useTemplates` (the two template lists and their writes), `useCustomExercises` (your own exercises, merged into the library), `useFavorites` (the starred and recently used exercises, and the context the pickers read them from), `useDialog` (Escape, focus and the Tab trap for every sheet), `useReturn` (reading again on coming back to the app), `useUpdateCheck`, `useDragReorder`, `useLibrary`, `useTheme` |
 | `src/screens/` | Intro, Today, Plan, History, Session, Done |
 | `src/components/` | The tab bar, the masthead (and its theme switch), the bottom sheets — day, block, day plan, templates, exercise picker (add and swap), set editor, finish — the stepper, the drag handle, the intro's effort graph, the banner, the sign-in gate |
 | `public/` | Copied to the deployed root untouched: favicons, the web manifest, `404.html` and its stylesheet, and `staticwebapp.config.json` |
@@ -855,8 +858,8 @@ the API's arrays to be checked, which is most of what this app does.
 
 Two build settings are there for what ships rather than for what compiles.
 `node_modules` is split in two: whatever `auth.html` reaches becomes the
-`bridge` chunk (~125 kB), and the rest — React, and the MSAL the app alone
-uses — becomes `vendor` (~380 kB). So an app edit reships ~120 kB instead of
+`bridge` chunk (~130 kB), and the rest — React, and the MSAL the app alone
+uses — becomes `vendor` (~380 kB). So an app edit reships ~160 kB instead of
 invalidating either, and every return from Entra downloads the bridge rather
 than all of React before the app starts. Left unassigned those shared modules fold back into `vendor`,
 which is why `manualChunks` names the chunk rather than returning `undefined`.
@@ -877,6 +880,17 @@ visible, and on returning to the foreground once ten have passed, it fetches
 `/index.html` with `no-store` and compares its hashed entry script to the one
 running. A difference shows an *Update available* banner with a **Reload**
 button. It never reloads by itself, and stays silent offline and in `vite dev`.
+It is also why `connect-src` names `'self'`. Without it the browser refuses the
+fetch, and a check that is silent when it fails looks exactly like one that
+found nothing new.
+
+**What is on screen goes stale the same way**, so `useReturn` reads it again on
+coming back after five minutes or more away — in the planner too, except over
+an unsaved draft. More than the screen depends on it: the stars, the swaps and
+the gyms are saved as whole lists, so adding one to this morning's copy would
+take back whatever was added on the other device since. It wakes the API before
+it reads, and while there is no connection it does nothing at all; the read is
+still owed, and happens when the phone comes back online.
 
 **Neither `npm run dev` nor `npm run preview` carries the CSP.** Those headers
 come from `staticwebapp.config.json`, and only Azure reads that file — Vite
@@ -927,7 +941,7 @@ that failed at runtime.
 
 | Header | Here | Elsewhere | Why |
 | --- | --- | --- | --- |
-| `connect-src` | `login.microsoftonline.com`, `func-nygdev-api.azurewebsites.net`, `nygdevcdn.blob.core.windows.net` | the blob endpoint | Sign-in, the API, and the two CDN files — the exercise library and the built-in day templates. Three origins and no more; an exfiltration path would have to change this file to exist. |
+| `connect-src` | `'self'`, `login.microsoftonline.com`, `func-nygdev-api.azurewebsites.net`, `nygdevcdn.blob.core.windows.net` | the blob endpoint | The update check, sign-in, the API, and the two CDN files — the exercise library and the built-in day templates. This origin and three others, and no more; an exfiltration path would have to change this file to exist. |
 | `frame-src` | `'self'`, `login.microsoftonline.com` | absent | MSAL's hidden-iframe path for silent renewal, and it takes both. The frame navigates to Entra first, then Entra redirects it to the redirect URI — which since v5 is this origin's own `/auth.html`. `frame-src` is checked on every navigation the frame makes, not just the first, so Entra on its own gets as far as the authorize call and then blocks the response on the way back. **`getToken` no longer takes that path** (see below), so these two directives are now belt-and-braces rather than load-bearing — kept because they cost nothing and are the difference between a working fallback and a nameless timeout if one is ever wanted again. |
 | `frame-ancestors` | `'none'`, but `'self'` on `/auth.html` | `'none'` | The other half of that iframe, and the same note applies. Entra redirects it back to the redirect URI, and a blanket `'none'` — with `X-Frame-Options: DENY` alongside it — blocks that even same-origin, which is the same nameless timeout. Relaxed on the bridge page only; the app itself stays unframeable. |
 | `font-src` | `'self'` | absent | The two self-hosted typefaces. `default-src 'none'` means an unlisted `font-src` is `none`, and the app would silently fall back to system fonts. |
@@ -997,11 +1011,21 @@ first-party during a top-level navigation, so an account still signed in comes
 back without being shown anything, with a fresh token and a fresh refresh token.
 A relog, taken before the user has waited for one.
 
+**And it is taken early, when there is a quiet moment for it.** The trip takes
+the page with it, so a set logged at the 24-hour mark was lost on the way out —
+and for anyone who trains at about the same time each day, that mark falls
+halfway through the next workout. So while the page is loading, and on coming
+back to the app with nothing open, a session with less than three hours left
+goes to Entra then rather than waiting for the end. That is MSAL's own
+`refreshTokenExpirationOffsetSeconds`, set on those requests and no others.
+Mid-workout nothing moves before it has to.
+
 | Failure | What it means | What `getToken` does |
 | --- | --- | --- |
 | `InteractionRequiredAuthError` | usually `refresh_token_expired` or `no_tokens_found` — a session left overnight. Also Entra wanting consent, MFA or Conditional Access | `acquireTokenRedirect` for the signed-in account |
 | `invalid_grant` | the refresh token was rejected rather than expired: a password change, a revoked session, a new policy. Not an `InteractionRequiredAuthError`, because the token endpoint answered | the same redirect, which is what sorts out whether it can still be silent |
-| anything else | a network failure, a server error, a misconfiguration | the banner, with the `AADSTS` fix where there is one |
+| no connection — `post_request_failed`, `no_network_connectivity`, or either of the above while the browser is offline | nothing about the session: Entra was never asked | a `NetworkError`, so a set being logged waits and is retried. Never the redirect, which offline would leave the app for the browser's own error page |
+| anything else | a server error, a misconfiguration | the banner, with the `AADSTS` fix where there is one |
 
 `claimRenewalRedirect` in `src/lib/renewal.ts` keeps that from becoming a page
 that bounces to Entra and back on a loop under a thumb halfway through logging a
@@ -1140,7 +1164,9 @@ every block in full — weeks, days, and the plan hanging off each day — plus
 `isCurrent`, so `GET /gym/mesocycles/current` would be the current block a
 second time. Sessions are read per block, when a block is looked at, and then
 held: they come from a phone that is not being used while a plan is being
-written at a desk.
+written at a desk. Coming back to the tab reads the list again (`useReturn`,
+shared with the logger), and a block whose session count has changed is read
+again with it.
 
 Analytics needs one thing more, and asks for it in one call. Nothing on a
 session's totals says which exercise the volume came from, so a chart of one
@@ -1232,8 +1258,8 @@ hooks through a `@gym` alias declared in both `vite.config.ts` and
 the AADSTS error map, `useAuth`, `useResource`, `useHistory` (a block's
 sessions, read once and held), `useLibrary`, `useTemplates`, `useDragReorder`,
 `useDialog` (Escape for the top modal only, focus in and back, Tab kept inside),
-`useCustomExercises`, `useFavorites` and `useTheme` all live once, in
-`sites/gym/src`.
+`useReturn`, `useCustomExercises`, `useFavorites` and `useTheme` all live once,
+in `sites/gym/src`.
 
 That is the point of `lib/types.ts` being written as a transcription of the API
 rather than as what the screens want: a route that changes shape becomes a type
@@ -1425,11 +1451,12 @@ allow. Layout work is done against fixtures instead.
 
 ### Where this site's CSP differs from the logger's
 
-Almost nowhere: the same `default-src 'none'` policy, the same three
-`connect-src` origins (Entra, the function app, the CDN), the same `/auth.html`
-route override that admits `frame-ancestors 'self'` for MSAL's renewal iframe.
-The one difference is `manifest-src`, which is absent because this site ships no
-web manifest — a planner is not installed to a home screen.
+Almost nowhere: the same `default-src 'none'` policy, the same three outside
+origins in `connect-src` (Entra, the function app, the CDN), the same
+`/auth.html` route override that admits `frame-ancestors 'self'` for MSAL's
+renewal iframe. What is absent is what an installed app needs, since a planner
+is not installed to a home screen: `manifest-src`, because this site ships no
+web manifest, and `'self'` in `connect-src`, because it has no update check.
 
 ### What has to exist on the Azure and Entra side
 
@@ -1449,9 +1476,9 @@ Three of these are in `NygDevAzure`; the fourth is not managed by anything.
 
 And one thing terraform cannot do at all: **blob-service CORS lives on the
 storage account**, which the configuration reads rather than owns. Without a
-rule for this origin the exercise library falls back to the twenty bundled names
-in `lib/library.ts` — which is exactly what the CDN currently publishes, so it
-is invisible today and would not be the first time the list is edited:
+rule for this origin the exercise library falls back to the copy bundled as
+`lib/exercises.json` — the same file as the CDN's until one of them is edited,
+so the missing rule is invisible until then:
 
 ```sh
 az storage cors add --account-name nygdevcdn --auth-mode login \
@@ -1476,10 +1503,10 @@ code produces it.
 
 The one inline script Azure did serve on these domains was its stock 404 page,
 which comes from Microsoft's edge without the headers in
-`staticwebapp.config.json`. `sites/run/`, `sites/gym/` and `sites/gymbro/` now
-ship their own `404.html`, wired up through `responseOverrides`, so 404s are
-first-party and carry the same policy as the rest of the site. Those pages are
-deliberately script-free — the theme follows the OS instead of a toggle — so
-there is nothing on them for the policy to have an opinion about. The two React
-sites' pages also link their stylesheet instead of inlining it, which is what
-lets their `style-src` be plain `'self'`.
+`staticwebapp.config.json`. All four sites now ship their own `404.html`, wired
+up through `responseOverrides`, so 404s are first-party and carry the same
+policy as the rest of the site. Those pages are deliberately script-free — the
+theme follows the OS instead of a toggle — so there is nothing on them for the
+policy to have an opinion about. The two React sites' pages also link their
+stylesheet instead of inlining it, which is what lets their `style-src` be plain
+`'self'`.

@@ -1,10 +1,10 @@
-# Weekly dependency updates. Minor and patch bumps arrive as one grouped PR per
-# folder and are merged by pr-build.yml once the build passes; major bumps get a
-# PR of their own and wait for a human.
+# Weekly updates of the actions the workflows use, the only versions written
+# down in this repo. The two apps' npm packages ask for "latest" of everything in
+# package.json and keep no lock file, so every install already takes the newest
+# release and there is nothing to bump.
 #
-# Only the actions are here. The two apps' npm packages ask for "latest" of
-# everything in package.json and keep no lock file, so every install already
-# takes the newest release and there is no version written down to bump.
+# The actions are named by major version (`@v7`), so what arrives here is always
+# a new major: one PR for all of them, and a human merges it.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -20,7 +20,5 @@ updates:
       time: "06:00"
       timezone: Europe/Oslo
     groups:
-      minor-and-patch:
-        update-types: [minor, patch]
-      major:
-        update-types: [major]
+      actions:
+        patterns: ["*"]

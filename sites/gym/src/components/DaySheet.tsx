@@ -2,8 +2,9 @@ import { useState } from 'react';
 
 import { Sheet } from './Sheet';
 import { isSkipped, plannedFor, setsForWeek } from '../lib/block';
-import { kg, num, rpeLabel, sessionDateLabel, sessionOrdinal } from '../lib/format';
-import type { PlannedExercise, SessionSummary, Workout } from '../lib/types';
+import { kg, rpeLabel, sessionDateLabel, sessionOrdinal, setsText } from '../lib/format';
+import { findExercise, loadOf } from '../lib/library';
+import type { ExerciseLibrary, PlannedExercise, SessionSummary, Workout } from '../lib/types';
 
 interface DaySheetProps {
     week: number;
@@ -18,6 +19,9 @@ interface DaySheetProps {
      */
     plan: PlannedExercise[];
     weeks: number;
+
+    /** What the weight on a logged set means, and whether its reps are each side's. */
+    library: ExerciseLibrary | null;
 
     /** Everything filed against this cell, newest first. Often one; sometimes not. */
     sessions: SessionSummary[];
@@ -111,6 +115,7 @@ export function DaySheet({
     label,
     plan,
     weeks,
+    library,
     sessions,
     selectedId,
     detail,
@@ -206,10 +211,12 @@ export function DaySheet({
             {selected && lines.length > 0 ? (
                 <div className="lines">
                     {lines.map((entry, index) => {
-                        const first = entry.sets[0];
-                        const detailText = first
-                            ? `${entry.sets.length} × ${num(first.reps)} · ${num(first.weightKg)}kg`
-                            : setsAsked(plannedFor(plan, lines, index));
+                        const described = findExercise(library, entry.exerciseName);
+                        const detailText = setsText(
+                            entry.sets,
+                            loadOf(described),
+                            described?.perSide === true,
+                        ) ?? setsAsked(plannedFor(plan, lines, index));
 
                         return (
                             <div className="line" key={`${entry.exerciseName}-${index}`}>
