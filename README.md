@@ -858,8 +858,8 @@ the API's arrays to be checked, which is most of what this app does.
 
 Two build settings are there for what ships rather than for what compiles.
 `node_modules` is split in two: whatever `auth.html` reaches becomes the
-`bridge` chunk (~125 kB), and the rest — React, and the MSAL the app alone
-uses — becomes `vendor` (~380 kB). So an app edit reships ~120 kB instead of
+`bridge` chunk (~130 kB), and the rest — React, and the MSAL the app alone
+uses — becomes `vendor` (~380 kB). So an app edit reships ~160 kB instead of
 invalidating either, and every return from Entra downloads the bridge rather
 than all of React before the app starts. Left unassigned those shared modules fold back into `vendor`,
 which is why `manualChunks` names the chunk rather than returning `undefined`.
@@ -1476,9 +1476,9 @@ Three of these are in `NygDevAzure`; the fourth is not managed by anything.
 
 And one thing terraform cannot do at all: **blob-service CORS lives on the
 storage account**, which the configuration reads rather than owns. Without a
-rule for this origin the exercise library falls back to the twenty bundled names
-in `lib/library.ts` — which is exactly what the CDN currently publishes, so it
-is invisible today and would not be the first time the list is edited:
+rule for this origin the exercise library falls back to the copy bundled as
+`lib/exercises.json` — the same file as the CDN's until one of them is edited,
+so the missing rule is invisible until then:
 
 ```sh
 az storage cors add --account-name nygdevcdn --auth-mode login \

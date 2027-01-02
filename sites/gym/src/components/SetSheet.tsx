@@ -11,6 +11,7 @@ import {
     RPE_MIN,
     WEIGHT_STEP,
     clamp,
+    toWeight,
 } from '../lib/steps';
 import type { Load, WorkSet } from '../lib/types';
 
@@ -69,11 +70,11 @@ export function SetSheet({ exerciseName, setLabel, set, load, perSide, onSave, o
                 <Stepper
                     label={weightLabel(load)}
                     value={num(weightKg)}
-                    onDecrease={() => setWeightKg(Math.max(0, weightKg - WEIGHT_STEP))}
-                    onIncrease={() => setWeightKg(Math.min(MAX_WEIGHT_KG, weightKg + WEIGHT_STEP))}
+                    onDecrease={() => setWeightKg(toWeight(weightKg - WEIGHT_STEP))}
+                    onIncrease={() => setWeightKg(toWeight(weightKg + WEIGHT_STEP))}
                     canDecrease={weightKg > 0}
                     canIncrease={weightKg < MAX_WEIGHT_KG}
-                    onValue={(value) => setWeightKg(clamp(value, 0, MAX_WEIGHT_KG))}
+                    onValue={(value) => setWeightKg(toWeight(value))}
                 />
                 <Stepper
                     label={perSide ? 'REPS PER SIDE' : 'REPS'}

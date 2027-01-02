@@ -13,6 +13,43 @@ export interface HandleProps {
     'aria-roledescription': string;
 }
 
+/** Where a row stood when the drag began. */
+interface Slot {
+    top: number;
+    height: number;
+}
+
+/**
+ * The slot a row carried this far would land in: it takes a neighbour's place
+ * once its leading edge is past that neighbour's middle.
+ *
+ * Measured against the rows themselves rather than counted in heights of the
+ * one being carried, because in the logger they are nothing alike. The exercise
+ * with its logger open is several times as tall as the rest, so counted in its
+ * own height it had to be dragged most of a screen per place, and a closed one
+ * jumped over it at a touch.
+ */
+function slotFor(slots: readonly Slot[], from: number, deltaY: number): number {
+    const carried = slots[from];
+
+    if (!carried) return from;
+
+    const edge = carried.top + deltaY + (deltaY > 0 ? carried.height : 0);
+    const step = deltaY > 0 ? 1 : -1;
+    let slot = from;
+
+    for (let next = slots[slot + step]; next; next = slots[slot + step]) {
+        const middle = next.top + next.height / 2;
+        const passed = step > 0 ? edge > middle : edge < middle;
+
+        if (!passed) break;
+
+        slot += step;
+    }
+
+    return slot;
+}
+
 /**
  * Reordering a vertical list by dragging a handle, with the buttons and
  * steppers inside each row left free to receive their own taps.
@@ -60,7 +97,10 @@ export function useDragReorder(
         pointerId: number;
         from: number;
         startY: number;
-        rowHeight: number;
+        slots: Slot[];
+
+        /** How far the rows it passes move to make room: its height and a gap. */
+        room: number;
     } | null>(null);
 
     // Which row is being carried and where it is hovering — and deliberately
@@ -129,23 +169,22 @@ export function useDragReorder(
     const handlePointerMove = useCallback((event: PointerEvent) => {
         const active = drag.current;
 
-        if (!active || event.pointerId !== active.pointerId || active.rowHeight <= 0) return;
+        if (!active || event.pointerId !== active.pointerId) return;
 
         const deltaY = event.clientY - active.startY;
 
         carry(active.from, deltaY);
 
-        // Rounding to whole rows is what makes the list feel like slots rather
-        // than a free floating stack: the carried row snaps to where it would
-        // land, which is the only outcome a release can ever produce.
-        const shift = Math.round(deltaY / active.rowHeight);
-        const slot = Math.min(count - 1, Math.max(0, active.from + shift));
+        // Whole slots are what make the list feel like slots rather than a
+        // free floating stack: the rows it passes open the place it would land
+        // in, which is the only outcome a release can ever produce.
+        const slot = slotFor(active.slots, active.from, deltaY);
 
         if (over.current === slot) return;
 
         over.current = slot;
         setVisual({ from: active.from, over: slot });
-    }, [carry, count]);
+    }, [carry]);
 
     const handlePointerUp = useCallback((event: PointerEvent) => {
         if (drag.current?.pointerId !== event.pointerId) return;
@@ -180,11 +219,20 @@ export function useDragReorder(
         const style = window.getComputedStyle(row.parentElement ?? row);
         const gap = Number.parseFloat(style.rowGap || style.gap || '0') || 0;
 
+        // By index. A row that is somehow not on the page has no middle, and
+        // nothing is ever past that.
+        const slots = Array.from({ length: count }, (_, at): Slot => {
+            const box = rows.current.get(at)?.getBoundingClientRect();
+
+            return { top: box?.top ?? Number.NaN, height: box?.height ?? 0 };
+        });
+
         drag.current = {
             pointerId: event.pointerId,
             from: index,
             startY: event.clientY,
-            rowHeight: row.getBoundingClientRect().height + gap,
+            slots,
+            room: row.getBoundingClientRect().height + gap,
         };
 
         over.current = index;
@@ -193,7 +241,7 @@ export function useDragReorder(
         window.addEventListener('pointermove', handlePointerMove);
         window.addEventListener('pointerup', handlePointerUp);
         window.addEventListener('pointercancel', handlePointerCancel);
-    }, [handlePointerMove, handlePointerUp, handlePointerCancel]);
+    }, [count, handlePointerMove, handlePointerUp, handlePointerCancel]);
 
     const rowProps = useCallback((index: number): RowProps => {
         if (!visual) {
@@ -230,7 +278,7 @@ export function useDragReorder(
         return {
             ref: (element) => setRow(index, element),
             style: {
-                transform: `translateY(${towards * (drag.current?.rowHeight ?? 0)}px)`,
+                transform: `translateY(${towards * (drag.current?.room ?? 0)}px)`,
                 transition: 'transform 160ms ease',
             },
         };

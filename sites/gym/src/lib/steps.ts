@@ -16,3 +16,11 @@ export const MAX_REPS = 200;
 export function clamp(value: number, low: number, high: number): number {
     return Math.min(high, Math.max(low, value));
 }
+
+/**
+ * A weight stepped or typed, held inside the bounds and to the two decimals a
+ * weight is shown with — so what is logged is the number that was on screen.
+ */
+export function toWeight(value: number): number {
+    return Math.round(clamp(value, 0, MAX_WEIGHT_KG) * 100) / 100;
+}

@@ -1011,6 +1011,7 @@ export function App() {
                         label={dayLabel(openDay.block ?? meso, openDay.dayIndex)}
                         plan={(openDay.block ?? meso)?.days[openDay.dayIndex]?.plan ?? []}
                         weeks={(openDay.block ?? meso)?.weeks ?? openDay.week}
+                        library={library}
                         sessions={cell}
                         selectedId={daySessionId}
                         detail={dayDetail}
@@ -1052,6 +1053,7 @@ export function App() {
                 {openFree && screen === 'tabs' ? (
                     <FreeSessionSheet
                         session={openFree}
+                        library={library}
                         busy={session.busy}
                         onResume={(sessionId) => { void resume(sessionId); }}
                         onEdit={(sessionId) => { void resume(sessionId); }}
